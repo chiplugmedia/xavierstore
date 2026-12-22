@@ -283,9 +283,9 @@ export const Overview: React.FC = () => {
     },
     {
       title: "Sending of Gifts",
-      desc: "Coming soon",
+      desc: "Gifts delivered to loved ones",
       icon: Gift,
-      to: "/services/gifts",
+      to: "/dashboard/gifts",
       tone: {
         card: "from-white to-zinc-100 dark:from-[#18181b] dark:to-[#111113] border-zinc-200 dark:border-white/[0.07]",
         icon: "bg-zinc-900/[0.06] text-zinc-900 dark:bg-white/10 dark:text-white",
@@ -294,9 +294,9 @@ export const Overview: React.FC = () => {
     },
     {
       title: "Flight Tickets",
-      desc: "Coming soon",
+      desc: "Local & international flights",
       icon: PlaneTakeoff,
-      to: "/services/flights",
+      to: "/dashboard/flights",
       tone: {
         card: "from-white to-zinc-100 dark:from-[#18181b] dark:to-[#111113] border-zinc-200 dark:border-white/[0.07]",
         icon: "bg-zinc-900/[0.06] text-zinc-900 dark:bg-white/10 dark:text-white",

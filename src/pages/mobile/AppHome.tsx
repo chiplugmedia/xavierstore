@@ -345,7 +345,7 @@ const ArtWallet: React.FC = () => (
   </div>
 );
 
-/* eSIM (live) + Sending of Gifts and Flight Tickets (coming soon) */
+/* eSIM + Sending of Gifts + Flight Tickets */
 const ArtMore: React.FC = () => (
   <div className="relative h-full w-full">
     {/* eSIM card */}
@@ -375,7 +375,7 @@ const ArtMore: React.FC = () => (
       </motion.div>
     </motion.div>
 
-    {/* coming soon: gifts + flights */}
+    {/* gifts + flights */}
     {[
       { icon: Gift, title: 'Sending of Gifts', sub: 'To friends & family', cls: 'left-3 top-[50%]', d: 0.7 },
       { icon: PlaneTakeoff, title: 'Flight Tickets', sub: 'Lagos → Abuja', cls: 'right-3 top-[74%]', d: 0.9 },
@@ -386,10 +386,7 @@ const ArtMore: React.FC = () => (
             <Icon className="h-4 w-4" />
           </span>
           <span>
-            <span className="flex items-center gap-1.5 text-[12px] font-bold">
-              {title}
-              <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[8px] font-bold uppercase text-amber-600 dark:text-amber-400">Soon</span>
-            </span>
+            <span className="block text-[12px] font-bold">{title}</span>
             <span className="block text-[10px] text-zinc-500">{sub}</span>
           </span>
         </motion.div>
@@ -426,7 +423,7 @@ const SLIDES = [
     key: 'more',
     tag: 'More services',
     title: <>eSIM, gifts<br />and flights.</>,
-    body: 'Get mobile data on an eSIM in minutes. Sending of gifts and flight tickets are coming soon, all paid from the same wallet.',
+    body: 'Get mobile data on an eSIM in minutes, send gifts to loved ones and book flights, all paid from the same wallet.',
     Art: ArtMore,
   },
   {

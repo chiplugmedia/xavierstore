@@ -41,6 +41,8 @@ import { BuyNumberComingSoon } from './pages/dashboard/BuyNumberComingSoon';
 import { PayBills } from './pages/dashboard/PayBills';
 import { Esim } from './pages/dashboard/Esim';
 import { AdminEsim } from './pages/admin/AdminEsim';
+import { Gifts, Flights } from './pages/dashboard/GiftsFlights';
+import { AdminGiftsFlights } from './pages/admin/AdminGiftsFlights';
 import { Verification } from './pages/dashboard/Verification';
 import { AdminVerification } from './pages/admin/AdminVerification';
 import { VoiceNotes } from './pages/dashboard/VoiceNotes';
@@ -154,6 +156,8 @@ export const App: React.FC = () => {
               <Route path="buy-number" element={<BuyNumberComingSoon />} />
               <Route path="pay-bills" element={<PayBills />} />
               <Route path="esim" element={<Esim />} />
+              <Route path="gifts" element={<Gifts />} />
+              <Route path="flights" element={<Flights />} />
               <Route path="verification" element={<Verification />} />
               <Route path="voice-notes" element={<VoiceNotes />} />
               <Route path="orders" element={<Orders />} />
@@ -197,6 +201,8 @@ export const App: React.FC = () => {
               <Route path="codedfone" element={<CodedFone />} />
               <Route path="buy-accounts" element={<BuyAccounts />} />
               <Route path="esim" element={<AdminEsim />} />
+              <Route path="gifts-flights" element={<Navigate to="/admin/gifts-flights/gifts" replace />} />
+              <Route path="gifts-flights/:tab" element={<AdminGiftsFlights />} />
               <Route path="verification" element={<AdminVerification />} />
               <Route path="voice-notes" element={<AdminVoiceNotes />} />
               <Route path="service-provider" element={<Navigate to="/admin/service-provider/bills" replace />} />

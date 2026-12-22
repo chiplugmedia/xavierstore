@@ -154,7 +154,7 @@ export const AdminLayout: React.FC = () => {
     const path = location.pathname;
     if (path.startsWith('/admin/deposits') || path.startsWith('/admin/manual-deposits')) setDepositsOpen(true);
     if (path.startsWith('/admin/users') || path.startsWith('/admin/admins')) setUsersOpen(true);
-    if (path.startsWith('/admin/codedfone') || path.startsWith('/admin/service-provider') || path.startsWith('/admin/buy-accounts') || path.startsWith('/admin/esim') || path.startsWith('/admin/verification') || path.startsWith('/admin/voice-notes')) setProviderOpen(true);
+    if (path.startsWith('/admin/codedfone') || path.startsWith('/admin/service-provider') || path.startsWith('/admin/buy-accounts') || path.startsWith('/admin/esim') || path.startsWith('/admin/gifts-flights') || path.startsWith('/admin/verification') || path.startsWith('/admin/voice-notes')) setProviderOpen(true);
   }, [location.pathname]);
 
   // Live UTC Clock
@@ -235,6 +235,7 @@ export const AdminLayout: React.FC = () => {
     if (pathname.startsWith('/admin/codedfone')) return 'SMM Panel';
     if (pathname.startsWith('/admin/buy-accounts')) return 'Buy Accounts';
     if (pathname.startsWith('/admin/esim')) return 'eSIM';
+    if (pathname.startsWith('/admin/gifts-flights')) return 'Gifts & Flights';
     if (pathname.startsWith('/admin/verification')) return 'Account Verification';
     if (pathname.startsWith('/admin/voice-notes')) return 'Voice Notes';
     if (pathname.startsWith('/admin/service-provider/bills')) return 'Bill Payment Provider';
@@ -465,6 +466,12 @@ export const AdminLayout: React.FC = () => {
                     className={sublinkClass(isRouteActive('/admin/esim'))}
                   >
                     eSIM
+                  </Link>
+                  <Link
+                    to="/admin/gifts-flights/gifts"
+                    className={sublinkClass(isRouteActive('/admin/gifts-flights'))}
+                  >
+                    Gifts &amp; Flights
                   </Link>
                   <Link
                     to="/admin/verification"

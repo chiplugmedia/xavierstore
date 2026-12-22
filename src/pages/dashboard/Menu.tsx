@@ -95,9 +95,8 @@ export const Menu: React.FC = () => {
     { to: '/dashboard/buy-number', icon: Smartphone, title: 'Numbers', soon: true },
     { to: '/dashboard/pay-bills', icon: Receipt, title: 'Bills' },
     { to: '/dashboard/esim', icon: Cpu, title: 'eSIM' },
-    // not built yet: open the public "Coming soon" pages
-    { to: '/services/gifts', icon: Gift, title: 'Gifts', soon: true },
-    { to: '/services/flights', icon: PlaneTakeoff, title: 'Flights', soon: true },
+    { to: '/dashboard/gifts', icon: Gift, title: 'Gifts' },
+    { to: '/dashboard/flights', icon: PlaneTakeoff, title: 'Flights' },
   ];
 
   const profileRows: Row[] = [

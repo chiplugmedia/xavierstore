@@ -78,20 +78,18 @@ const SERVICES: ServiceCardItem[] = [
   {
     title: 'Sending of Gifts',
     description: 'Send gifts to friends and family, paid straight from your naira wallet.',
-    tag: 'Coming soon',
+    tag: 'New',
     iconBg: 'bg-[#E11D48] text-white',
     icon: Gift,
     to: '/services/gifts',
-    soon: true,
   },
   {
     title: 'Flight Tickets',
     description: 'Book local and international flights and pay straight from your wallet.',
-    tag: 'Coming soon',
+    tag: 'New',
     iconBg: 'bg-[#7C3AED] text-white',
     icon: PlaneTakeoff,
     to: '/services/flights',
-    soon: true,
   },
 ];
 

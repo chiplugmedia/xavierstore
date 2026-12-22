@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Search, PackageX, ArrowRight, Layers, RefreshCw, Rocket, ShoppingBag, Smartphone, Receipt, QrCode, Gift, PlaneTakeoff, Clock, CheckCircle2 } from 'lucide-react';
+import { Search, PackageX, ArrowRight, Layers, RefreshCw, Rocket, ShoppingBag, Smartphone, Receipt, QrCode, Gift, PlaneTakeoff, CheckCircle2 } from 'lucide-react';
 import { shopService } from '../../services/api';
 import { PlatformIcon, SOCIAL_BRANDS, isBrand } from '../../data/socialBrands';
 import { AccountCard, stockCount, toListing, type Listing } from '../../components/accounts/AccountCard';
@@ -16,8 +16,8 @@ export const SERVICE_PAGES: { kind: ServiceKind; label: string; desc: string; ic
   { kind: 'numbers', label: 'Buy Numbers', desc: 'Virtual numbers for OTP', icon: Smartphone, to: '/services/numbers' },
   { kind: 'bills', label: 'Pay Bills', desc: 'Airtime, data, power, TV & betting', icon: Receipt, to: '/services/bills' },
   { kind: 'esim', label: 'eSIM', desc: 'Digital SIM data plans', icon: QrCode, to: '/services/esim' },
-  { kind: 'gifts', label: 'Sending of Gifts', desc: 'Send gifts to friends & family', icon: Gift, to: '/services/gifts', soon: true },
-  { kind: 'flights', label: 'Flight Tickets', desc: 'Local & international flights', icon: PlaneTakeoff, to: '/services/flights', soon: true },
+  { kind: 'gifts', label: 'Sending of Gifts', desc: 'Send gifts to friends & family', icon: Gift, to: '/services/gifts' },
+  { kind: 'flights', label: 'Flight Tickets', desc: 'Local & international flights', icon: PlaneTakeoff, to: '/services/flights' },
 ];
 
 
@@ -27,8 +27,8 @@ const COPY: Record<ServiceKind, { title: string; sub: string; order: string; sea
   numbers: { title: 'Buy Numbers', sub: 'Virtual numbers to receive SMS codes — lowest price per service.', order: '/dashboard/buy-number', search: 'Search apps and services…' },
   bills: { title: 'Pay Bills', sub: 'Airtime, data, electricity, cable TV, WAEC PINs and betting top-ups — live prices in Naira.', order: '/dashboard/pay-bills', search: 'Search…' },
   esim: { title: 'eSIM', sub: 'Get mobile data on a digital SIM: no physical card, set up in minutes with a QR code.', order: '/dashboard/esim', search: '' },
-  gifts: { title: 'Sending of Gifts', sub: 'Send gifts to friends and family, paid straight from your naira wallet.', order: '', search: '' },
-  flights: { title: 'Flight Tickets', sub: 'Book local and international flights and pay straight from your naira wallet.', order: '', search: '' },
+  gifts: { title: 'Sending of Gifts', sub: 'Send gifts to friends and family, paid straight from your naira wallet.', order: '/dashboard/gifts', search: '' },
+  flights: { title: 'Flight Tickets', sub: 'Book local and international flights and pay straight from your naira wallet.', order: '/dashboard/flights', search: '' },
 };
 
 /* ---------- eSIM: what it is + order from the dashboard (plans need a login) ---------- */
@@ -64,29 +64,64 @@ const EsimInfo: React.FC = () => (
   </div>
 );
 
-/* ---------- Not on sale yet ---------- */
-const ComingSoon: React.FC<{ label: string; icon: React.ElementType }> = ({ label, icon: Icon }) => (
-  <div className="flex flex-col items-center rounded-3xl border border-dashed border-black/15 px-6 py-16 text-center dark:border-white/15">
-    <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand/10 text-brand">
-      <Icon className="h-8 w-8" />
-    </span>
-    <span className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-600 dark:text-amber-400">
-      <Clock className="h-3.5 w-3.5" /> Coming soon
-    </span>
-    <h2 className="mt-3 text-xl font-extrabold">{label} is on the way</h2>
-    <p className="mt-2 max-w-md text-sm text-[#52525B] dark:text-[#A1A1AA]">
-      We’re getting this ready. Create a free account now and you’ll be able to use it from your wallet as soon as it launches.
-    </p>
-    <div className="mt-6 flex flex-wrap justify-center gap-3">
-      <Link to="/register" className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white transition-transform active:scale-95">
-        Create free account <ArrowRight className="h-4 w-4" />
-      </Link>
-      <Link to="/services/boost" className="inline-flex items-center rounded-xl border border-black/15 px-5 py-2.5 text-sm font-semibold dark:border-white/20">
-        Browse other services
-      </Link>
+/* ---------- Gifts / flights: what you get + order from the dashboard (needs a login) ---------- */
+const INFO: Record<'gifts' | 'flights', { title: string; points: string[]; cta: string; to: string; icon: React.ElementType }> = {
+  gifts: {
+    title: 'Make someone’s day, wherever they are',
+    points: [
+      'Pick a gift: flowers, cakes, hampers and more',
+      'Add the recipient’s address and a message for the card',
+      'Pay from your wallet: no card needed',
+      'Track your gift until it’s delivered, with a full refund if we can’t deliver',
+    ],
+    cta: 'Send a gift',
+    to: '/dashboard/gifts',
+    icon: Gift,
+  },
+  flights: {
+    title: 'Book your next trip from your wallet',
+    points: [
+      'Local and international routes with clear prices per passenger',
+      'Choose one way or return, your dates and up to 9 passengers',
+      'Pay from your wallet: no card needed',
+      'Your ticket details appear in your dashboard once issued, with a full refund if we can’t book it',
+    ],
+    cta: 'See flights',
+    to: '/dashboard/flights',
+    icon: PlaneTakeoff,
+  },
+};
+
+const ServiceInfo: React.FC<{ kind: 'gifts' | 'flights' }> = ({ kind }) => {
+  const c = INFO[kind];
+  const Icon = c.icon;
+  return (
+    <div className="grid gap-6 rounded-3xl border border-black/10 p-6 sm:p-10 dark:border-white/10 md:grid-cols-[1.2fr_1fr] md:items-center">
+      <div>
+        <h2 className="text-xl font-extrabold sm:text-2xl">{c.title}</h2>
+        <ul className="mt-5 space-y-3 text-sm text-[#52525B] dark:text-[#A1A1AA]">
+          {c.points.map((t) => (
+            <li key={t} className="flex gap-2.5">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand" /> {t}
+            </li>
+          ))}
+        </ul>
+        <Link
+          to={c.to}
+          className="mt-7 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition-transform active:scale-95"
+        >
+          {c.cta} <ArrowRight className="h-4 w-4" />
+        </Link>
+        <p className="mt-2 text-xs text-[#71717A]">You’ll be asked to log in or create a free account.</p>
+      </div>
+      <div className="flex justify-center">
+        <span className="flex h-40 w-40 items-center justify-center rounded-[2rem] bg-brand/10 text-brand sm:h-48 sm:w-48">
+          <Icon className="h-20 w-20 sm:h-24 sm:w-24" />
+        </span>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 interface Row {
   id: string;
@@ -260,8 +295,8 @@ export const Services: React.FC = () => {
 
       {kind === 'esim' ? (
         <EsimInfo />
-      ) : page.soon ? (
-        <ComingSoon label={page.label} icon={page.icon} />
+      ) : kind === 'gifts' || kind === 'flights' ? (
+        <ServiceInfo kind={kind} />
       ) : kind === 'numbers' ? (
         <NumbersBrowser />
       ) : kind === 'bills' ? (
