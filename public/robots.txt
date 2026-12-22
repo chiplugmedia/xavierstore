@@ -9,4 +9,4 @@ Disallow: /verify
 Disallow: /reset-password
 Disallow: /demo/
 
-Sitemap: https://xavierstore.com/sitemap.xml
+Sitemap: https://xavierstoree.com/sitemap.xml

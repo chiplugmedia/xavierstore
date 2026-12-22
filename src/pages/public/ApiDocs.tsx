@@ -8,7 +8,7 @@ import { setPageTitle } from '../../components/brand/BrandLogo';
 /* Brand: black / white / silver, no hover, no blur.                    */
 /* ------------------------------------------------------------------ */
 
-const ORIGIN = typeof window !== 'undefined' ? window.location.origin : 'https://xavierstore.com';
+const ORIGIN = typeof window !== 'undefined' ? window.location.origin : 'https://xavierstoree.com';
 const BASE = `${ORIGIN}/api/v1`;
 const V2 = `${ORIGIN}/api/v2`;
 const KEY = 'ltk_live_YOUR_API_KEY';

@@ -130,7 +130,7 @@ export const SmtpSettingsCard: React.FC = () => {
 
         <div>
           <label className={label}>Username</label>
-          <input className={input} value={form.user} onChange={set('user')} placeholder="support@xavierstore.com" autoComplete="off" spellCheck={false} required />
+          <input className={input} value={form.user} onChange={set('user')} placeholder="support@xavierstoree.com" autoComplete="off" spellCheck={false} required />
         </div>
         <div className="sm:col-span-2">
           <label className={label}>
@@ -171,7 +171,7 @@ export const SmtpSettingsCard: React.FC = () => {
         </div>
         <div className="sm:col-span-2">
           <label className={label}>From email</label>
-          <input className={input} type="email" value={form.fromEmail} onChange={set('fromEmail')} placeholder="support@xavierstore.com" />
+          <input className={input} type="email" value={form.fromEmail} onChange={set('fromEmail')} placeholder="support@xavierstoree.com" />
           <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">Usually the same as the username. Support alerts are sent to this address too.</p>
         </div>
       </div>

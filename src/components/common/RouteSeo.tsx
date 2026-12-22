@@ -7,7 +7,7 @@ import { useLocation } from 'react-router-dom';
  * Private areas (dashboard, admin) are marked noindex.
  */
 
-const ORIGIN = 'https://xavierstore.com';
+const ORIGIN = 'https://xavierstoree.com';
 const SITE = 'Xavierstore';
 
 type Seo = { title: string; description: string; index?: boolean };

@@ -252,7 +252,7 @@ export const AdminLayout: React.FC = () => {
   };
 
   const username = user?.username || 'Administrator';
-  const email = user?.email || 'admin@xavierstore.com';
+  const email = user?.email || 'admin@xavierstoree.com';
 
   // Cohesive Light & Dark mode styling helpers (matches DashboardLayout.tsx)
   const navItemClass = (active: boolean) =>

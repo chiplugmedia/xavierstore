@@ -260,7 +260,7 @@ export const LegalPageLayout: React.FC<LegalPageLayoutProps> = ({
                 {alternateLink.label}
               </Link>
               <a
-                href="mailto:support@xavierstore.com"
+                href="mailto:support@xavierstoree.com"
                 className="flex-1 sm:flex-initial text-center px-5 py-2.5 rounded-xl bg-brand text-white dark:bg-brand dark:text-white text-xs font-bold transition-colors"
               >
                 Email Support

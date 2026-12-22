@@ -118,7 +118,7 @@ export const NotFound: React.FC = () => {
               <span>Account Login</span>
             </Link>
             <a
-              href="mailto:support@xavierstore.com"
+              href="mailto:support@xavierstoree.com"
               className="flex items-center justify-center gap-2 rounded-xl border border-black/10 dark:border-white/10 bg-[#F4F4F5]/80 dark:bg-[#141417]/80 px-4 py-3 text-xs font-semibold text-[#09090B] dark:text-[#D4D4D8] transition-colors"
             >
               <LifeBuoy className="h-3.5 w-3.5" />
