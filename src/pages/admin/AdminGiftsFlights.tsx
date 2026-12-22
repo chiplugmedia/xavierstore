@@ -362,13 +362,18 @@ export const AdminGiftsFlights: React.FC = () => {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<any>(null);
+  const [loadErr, setLoadErr] = useState('');
 
   const load = useCallback(async () => {
     try {
       const r = await adminCatalogService.get(kind, { status, search: search.trim() || undefined, page });
-      setData(r.data?.data || null);
+      // the API puts its fields at the top level: { success, items, orders, ... }
+      const d = r.data?.items ? r.data : r.data?.data;
+      if (!d?.items) throw new Error('Unexpected reply from the server.');
+      setData(d);
+      setLoadErr('');
     } catch (e) {
-      setMsg({ tone: 'err', text: errText(e, 'Could not load.') });
+      setLoadErr(errText(e, 'Could not load gifts and flights.'));
     }
   }, [kind, status, search, page]);
 
@@ -379,6 +384,7 @@ export const AdminGiftsFlights: React.FC = () => {
 
   useEffect(() => {
     setData(null);
+    setLoadErr('');
     setStatus('all');
     setSearch('');
     setPage(1);
@@ -437,7 +443,22 @@ export const AdminGiftsFlights: React.FC = () => {
         </div>
       )}
 
-      {!data ? (
+      {!data && loadErr ? (
+        <div className={`${card} flex flex-col items-center py-12 text-center`}>
+          <AlertCircle className="h-8 w-8 text-rose-500" />
+          <p className="mt-3 max-w-md text-sm text-zinc-600 dark:text-zinc-300">{loadErr}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setLoadErr('');
+              load();
+            }}
+            className={`${btn} mt-4`}
+          >
+            Try again
+          </button>
+        </div>
+      ) : !data ? (
         <div className="flex justify-center py-16">
           <Loader2 className="h-6 w-6 animate-spin text-brand" />
         </div>

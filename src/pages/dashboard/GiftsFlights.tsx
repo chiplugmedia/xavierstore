@@ -386,8 +386,10 @@ const CatalogPage: React.FC<{ kind: CatalogKind }> = ({ kind }) => {
   const load = useCallback(async () => {
     try {
       const [r, st] = await Promise.all([catalogService.get(kind), dashboardService.getStats().catch(() => null)]);
-      setItems(r.data?.data?.items || []);
-      setOrders(r.data?.data?.orders || []);
+      // the API puts its fields at the top level: { success, items, orders }
+      const d = r.data?.items ? r.data : r.data?.data || {};
+      setItems(d.items || []);
+      setOrders(d.orders || []);
       const data = st?.data?.data || st?.data;
       if (data?.availableBalance !== undefined) setBalance(Number(data.availableBalance || 0));
     } catch (e) {
