@@ -1,0 +1,12 @@
+# Xavierstore
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /app
+Disallow: /api/
+Disallow: /verify
+Disallow: /reset-password
+Disallow: /demo/
+
+Sitemap: https://xavierstore.com/sitemap.xml
