@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, ArrowRight, CheckCircle2, Gift, Loader2, Minus, PlaneTakeoff, Plus, Search, Wallet, X } from 'lucide-react';
-import { catalogService, dashboardService, type CatalogKind } from '../../services/api';
+import { catalogService, dashboardService, photoUrl, type CatalogKind } from '../../services/api';
 
 /**
  * Dashboard → Sending of Gifts / Flight Tickets
@@ -62,8 +62,8 @@ const CONFIG = {
   gifts: {
     title: 'Sending of Gifts',
     icon: Gift,
-    intro: 'Send a gift to friends and family. Pick a gift, tell us who it’s for, and pay from your wallet. We handle the delivery.',
-    listTitle: 'Choose a gift',
+    intro: 'Surprise someone you love. Choose a gift, tell us who it’s for and add a message. Pay from your wallet and we deliver it to their door.',
+    listTitle: 'Choose a gift for your loved one',
     ordersTitle: 'My gifts',
     empty: 'No gifts are available right now. Please check back soon.',
     search: 'Search gifts',
@@ -103,7 +103,7 @@ const Note: React.FC<{ msg: Msg }> = ({ msg }) =>
 
 /* ------------------------------ order form ------------------------------ */
 
-const emptyGift = { recipientName: '', recipientPhone: '', address: '', city: '', deliveryDate: '', message: '' };
+const emptyGift = { recipientName: '', recipientPhone: '', address: '', city: '', deliveryDate: '', message: '', senderName: '' };
 const emptyFlight = { departDate: '', returnDate: '', contactPhone: '', contactEmail: '', note: '' };
 
 const OrderSheet: React.FC<{
@@ -162,9 +162,14 @@ const OrderSheet: React.FC<{
         onClick={(e) => e.stopPropagation()}
         className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl dark:bg-[#111113] sm:rounded-3xl"
       >
+        {isGift && item.imageUrl && (
+          <div className="-mx-5 -mt-5 mb-4 aspect-[16/10] overflow-hidden rounded-t-3xl bg-brand/5">
+            <img src={photoUrl(item.imageUrl)} alt={item.name} className="h-full w-full object-cover" />
+          </div>
+        )}
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wider text-brand">{isGift ? 'Send a gift' : 'Book a flight'}</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-brand">{isGift ? 'Send to a loved one' : 'Book a flight'}</p>
             <h3 className="mt-0.5 text-lg font-black text-zinc-900 dark:text-white">
               {isGift ? item.name : `${item.from} → ${item.to}`}
             </h3>
@@ -176,6 +181,7 @@ const OrderSheet: React.FC<{
               {naira(item.price)}
               {isGift ? '' : ' per passenger'}
             </p>
+            {isGift && item.description && <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">{item.description}</p>}
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/5">
             <X className="h-5 w-5" />
@@ -198,11 +204,12 @@ const OrderSheet: React.FC<{
 
           {isGift ? (
             <>
+              <p className="text-sm font-bold text-zinc-900 dark:text-white">Who is it for?</p>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Recipient’s name">
+                <Field label="Their name">
                   <input className={input} required maxLength={100} {...g('recipientName')} />
                 </Field>
-                <Field label="Recipient’s phone">
+                <Field label="Their phone">
                   <input className={input} required type="tel" inputMode="tel" maxLength={20} placeholder="080…" {...g('recipientPhone')} />
                 </Field>
               </div>
@@ -218,7 +225,10 @@ const OrderSheet: React.FC<{
                 </Field>
               </div>
               <Field label="Message on the card (optional)">
-                <textarea className={`${input} min-h-[80px] resize-y`} maxLength={300} {...g('message')} />
+                <textarea className={`${input} min-h-[80px] resize-y`} maxLength={300} placeholder="Happy birthday, my love ❤️" {...g('message')} />
+              </Field>
+              <Field label="From (optional)" hint="Leave empty to send it anonymously.">
+                <input className={input} maxLength={100} placeholder="Your name, as it should appear on the card" {...g('senderName')} />
               </Field>
             </>
           ) : (
@@ -313,6 +323,7 @@ const OrderLine: React.FC<{ kind: CatalogKind; o: Order }> = ({ kind, o }) => {
           ['Address', `${d.address || ''}${d.city ? `, ${d.city}` : ''}`],
           ...(d.deliveryDate ? [['Delivery date', niceDate(d.deliveryDate)] as [string, string]] : []),
           ...(d.message ? [['Message', d.message] as [string, string]] : []),
+          ['From', d.senderName || 'Anonymous'],
         ]
       : [
           ['Departure', d.departDate ? niceDate(d.departDate) : ''],
@@ -478,7 +489,7 @@ const CatalogPage: React.FC<{ kind: CatalogKind }> = ({ kind }) => {
               >
                 <span className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-brand/5">
                   {i.imageUrl ? (
-                    <img src={i.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover transition group-hover:scale-105" />
+                    <img src={photoUrl(i.imageUrl)} alt="" loading="lazy" className="h-full w-full object-cover transition group-hover:scale-105" />
                   ) : (
                     <Gift className="h-10 w-10 text-brand/60" />
                   )}

@@ -21,6 +21,8 @@ export function triggerSessionExpired(details: { reason?: string; message?: stri
 // Default to local backend URL when environment variable is not explicitly provided
 const rawBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
 export const CLEAN_BASE_URL = rawBaseUrl.replace(/\/+$/, '');
+/** Photos uploaded to the backend come back as /api/... paths; make them load from the API host */
+export const photoUrl = (u: string) => (u && u.startsWith('/') ? `${CLEAN_BASE_URL}${u}` : u);
 
 export const api = axios.create({
   baseURL: `${CLEAN_BASE_URL}/api`,

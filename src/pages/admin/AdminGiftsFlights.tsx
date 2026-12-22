@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, Gift, Loader2, Pencil, PlaneTakeoff, Plus, Save, Search, Trash2, X } from 'lucide-react';
-import { adminCatalogService } from '../../services/api';
+import { AlertCircle, CheckCircle2, Gift, ImagePlus, Loader2, Pencil, PlaneTakeoff, Plus, Save, Search, Trash2, X } from 'lucide-react';
+import { adminCatalogService, photoUrl } from '../../services/api';
 
 /**
  * Admin → Gifts & Flights
@@ -22,6 +22,30 @@ const btnGhost =
   'inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-200 px-3 py-2 text-xs font-bold text-zinc-800 active:scale-[0.98] disabled:opacity-40 dark:border-white/10 dark:text-zinc-200';
 const naira = (n: any) => `₦${Number(n || 0).toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
 const errText = (e: any, fb: string) => e?.response?.data?.error || e?.message || fb;
+/** Shrink a picked photo in the browser (longest side 1200px, WebP/JPEG) so uploads stay small */
+async function shrinkPhoto(file: File): Promise<string> {
+  if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) throw new Error('Choose a JPG, PNG or WebP photo.');
+  if (file.size > 15 * 1024 * 1024) throw new Error('That photo is too large. Choose one under 15 MB.');
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, bad) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => bad(new Error('Could not read that photo.'));
+      i.src = url;
+    });
+    const scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * scale);
+    c.height = Math.round(img.naturalHeight * scale);
+    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+    const webp = c.toDataURL('image/webp', 0.85);
+    return webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/jpeg', 0.85);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 const when = (s: string) => {
   const d = new Date(s);
   return Number.isNaN(d.getTime()) ? s : d.toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -52,17 +76,46 @@ const blank = (kind: Kind) => ({
 
 const ItemEditor: React.FC<{ kind: Kind; item: any; onClose: () => void; onSaved: (m: string) => void }> = ({ kind, item, onClose, onSaved }) => {
   const [f, setF] = useState<any>({ ...item, price: item.price === '' ? '' : String(item.price) });
+  const [photo, setPhoto] = useState(''); // new photo as a data URL, '' = keep the current one
+  const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const preview = photo || photoUrl(f.imageUrl || '');
+
+  const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setReading(true);
+    setErr('');
+    try {
+      setPhoto(await shrinkPhoto(file));
+    } catch (e2: any) {
+      setErr(e2?.message || 'Could not read that photo.');
+    } finally {
+      setReading(false);
+    }
+  };
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF((s: any) => ({ ...s, [k]: e.target.value }));
   const isGift = kind === 'gift';
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isGift && !preview) {
+      setErr('Upload a photo of the gift.');
+      return;
+    }
     setBusy(true);
     setErr('');
     try {
-      const r = await adminCatalogService.saveItem(kind, { ...f, sort: Number(f.sort) || 0 });
+      const { imageUrl, ...rest } = f;
+      const r = await adminCatalogService.saveItem(kind, {
+        ...rest,
+        // keep an old pasted link only if no photo was uploaded instead
+        imageUrl: imageUrl && !imageUrl.startsWith('/') ? imageUrl : '',
+        image: photo || undefined,
+        sort: Number(f.sort) || 0,
+      });
       onSaved(r.data?.message || 'Saved.');
     } catch (e2) {
       setErr(errText(e2, 'Could not save.'));
@@ -76,12 +129,35 @@ const ItemEditor: React.FC<{ kind: Kind; item: any; onClose: () => void; onSaved
       <form onSubmit={save} onClick={(e) => e.stopPropagation()} className="max-h-[92vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl dark:bg-[#111113] sm:rounded-3xl">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-black text-zinc-900 dark:text-white">
-            {f.id ? 'Edit' : 'Add'} {isGift ? 'gift' : 'flight'}
+            {isGift ? (f.id ? 'Edit gift' : 'Upload a gift') : f.id ? 'Edit flight' : 'Add flight'}
           </h3>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/5">
             <X className="h-5 w-5" />
           </button>
         </div>
+
+        {isGift && (
+          <div>
+            <span className={label}>Gift photo</span>
+            <label className="group relative flex aspect-[4/3] cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-zinc-300 bg-zinc-50 hover:border-brand dark:border-white/15 dark:bg-white/[0.03]">
+              <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={pick} />
+              {preview ? (
+                <>
+                  <img src={preview} alt="" className="h-full w-full object-cover" />
+                  <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-xl bg-black/60 px-3 py-1.5 text-xs font-bold text-white">
+                    <ImagePlus className="h-3.5 w-3.5" /> Change photo
+                  </span>
+                </>
+              ) : (
+                <span className="flex flex-col items-center gap-2 text-center text-sm text-zinc-500">
+                  {reading ? <Loader2 className="h-7 w-7 animate-spin text-brand" /> : <ImagePlus className="h-8 w-8 text-brand" />}
+                  <span className="font-bold text-zinc-800 dark:text-zinc-200">Upload a photo</span>
+                  <span className="text-xs">JPG, PNG or WebP · shown to users</span>
+                </span>
+              )}
+            </label>
+          </div>
+        )}
 
         {!isGift && (
           <div className="grid grid-cols-2 gap-3">
@@ -148,13 +224,6 @@ const ItemEditor: React.FC<{ kind: Kind; item: any; onClose: () => void; onSaved
           />
         </label>
 
-        {isGift && (
-          <label className="block">
-            <span className={label}>Image link (optional)</span>
-            <input className={input} type="url" maxLength={500} placeholder="https://…" value={f.imageUrl} onChange={set('imageUrl')} />
-          </label>
-        )}
-
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className={label}>Order in list</span>
@@ -171,7 +240,7 @@ const ItemEditor: React.FC<{ kind: Kind; item: any; onClose: () => void; onSaved
             <AlertCircle className="h-4 w-4 shrink-0" /> {err}
           </p>
         )}
-        <button type="submit" disabled={busy} className={`${btn} w-full py-3`}>
+        <button type="submit" disabled={busy || reading} className={`${btn} w-full py-3`}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save
         </button>
       </form>
@@ -210,6 +279,7 @@ const OrderRow: React.FC<{ kind: Kind; o: any; onChanged: (m: Msg) => void }> = 
           ['Address', `${d.address || ''}${d.city ? `, ${d.city}` : ''}`],
           ['Delivery date', d.deliveryDate || 'Any'],
           ['Card message', d.message || '—'],
+          ['From', d.senderName || 'Anonymous'],
         ]
       : [
           ['Departure', d.departDate],
@@ -388,19 +458,24 @@ export const AdminGiftsFlights: React.FC = () => {
 
           <div className={card}>
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-900 dark:text-white">{kind === 'gift' ? 'Gifts on sale' : 'Flights on sale'}</h2>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-900 dark:text-white">{kind === 'gift' ? 'Your gifts' : 'Flights on sale'}</h2>
               <button type="button" onClick={() => setEditing(blank(kind))} className={btn}>
-                <Plus className="h-4 w-4" /> Add {kind === 'gift' ? 'gift' : 'flight'}
+                <Plus className="h-4 w-4" /> {kind === 'gift' ? 'Upload gift' : 'Add flight'}
               </button>
             </div>
             {data.items.length === 0 ? (
               <p className="py-6 text-center text-sm text-zinc-500">
-                Nothing yet. Add your first {kind === 'gift' ? 'gift' : 'flight'} so users can order it.
+                {kind === 'gift' ? 'No gifts yet. Upload your first gift with a photo and price, and users can start sending it.' : 'No flights yet. Add your first route so users can book it.'}
               </p>
             ) : (
               <div className="divide-y divide-zinc-100 dark:divide-white/5">
                 {data.items.map((it: any) => (
                   <div key={it.id} className="flex items-center gap-3 py-3">
+                    {kind === 'gift' && (
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand/10">
+                        {it.imageUrl ? <img src={photoUrl(it.imageUrl)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Gift className="h-5 w-5 text-brand" />}
+                      </span>
+                    )}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-bold text-zinc-900 dark:text-white">
                         {kind === 'gift' ? it.name : `${it.from} → ${it.to}`}
