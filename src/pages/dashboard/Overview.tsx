@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ServiceLink } from '../../components/common/ServiceLink';
 import { Link, useNavigate } from 'react-router-dom';
 import { AccountDetails } from '../../components/dashboard/PersonalAccount';
 import { useAuth } from '../../context/AuthContext';
@@ -514,7 +515,7 @@ export const Overview: React.FC = () => {
             );
             const style = { ['--d' as any]: `${200 + i * 70}ms` };
             return t.to ? (
-              <Link key={t.title} to={t.to} className={cls} style={style}>{inner}</Link>
+              <ServiceLink key={t.title} to={t.to} className={cls} style={style}>{inner}</ServiceLink>
             ) : (
               <button key={t.title} type="button" onClick={t.onClick} className={cls} style={style}>{inner}</button>
             );

@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ServiceLink } from '../../components/common/ServiceLink';
+import { useSupportWhatsApp, whatsappFor } from '../../utils/whatsapp';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Search, PackageX, ArrowRight, Layers, RefreshCw, Rocket, ShoppingBag, Smartphone, Receipt, QrCode, Gift, PlaneTakeoff, CheckCircle2 } from 'lucide-react';
 import { shopService } from '../../services/api';
@@ -32,7 +34,9 @@ const COPY: Record<ServiceKind, { title: string; sub: string; order: string; sea
 };
 
 /* ---------- eSIM: what it is + order from the dashboard (plans need a login) ---------- */
-const EsimInfo: React.FC = () => (
+const EsimInfo: React.FC = () => {
+  const wa = !!whatsappFor(useSupportWhatsApp(), '/dashboard/esim');
+  return (
   <div className="grid gap-6 rounded-3xl border border-black/10 p-6 sm:p-10 dark:border-white/10 md:grid-cols-[1.2fr_1fr] md:items-center">
     <div>
       <h2 className="text-xl font-extrabold sm:text-2xl">Stay connected without a SIM card</h2>
@@ -48,13 +52,13 @@ const EsimInfo: React.FC = () => (
           </li>
         ))}
       </ul>
-      <Link
+      <ServiceLink
         to="/dashboard/esim"
         className="mt-7 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition-transform active:scale-95"
       >
         See eSIM plans <ArrowRight className="h-4 w-4" />
-      </Link>
-      <p className="mt-2 text-xs text-[#71717A]">You’ll be asked to log in or create a free account.</p>
+      </ServiceLink>
+      {wa ? <p className="mt-2 text-xs text-[#71717A]">Opens a WhatsApp chat with our team.</p> : <p className="mt-2 text-xs text-[#71717A]">You’ll be asked to log in or create a free account.</p>}
     </div>
     <div className="flex justify-center">
       <span className="flex h-40 w-40 items-center justify-center rounded-[2rem] bg-brand/10 text-brand sm:h-48 sm:w-48">
@@ -62,7 +66,8 @@ const EsimInfo: React.FC = () => (
       </span>
     </div>
   </div>
-);
+  );
+};
 
 /* ---------- Gifts / flights: what you get + order from the dashboard (needs a login) ---------- */
 const INFO: Record<'gifts' | 'flights', { title: string; points: string[]; cta: string; to: string; icon: React.ElementType }> = {
@@ -94,6 +99,7 @@ const INFO: Record<'gifts' | 'flights', { title: string; points: string[]; cta: 
 
 const ServiceInfo: React.FC<{ kind: 'gifts' | 'flights' }> = ({ kind }) => {
   const c = INFO[kind];
+  const wa = !!whatsappFor(useSupportWhatsApp(), c.to);
   const Icon = c.icon;
   return (
     <div className="grid gap-6 rounded-3xl border border-black/10 p-6 sm:p-10 dark:border-white/10 md:grid-cols-[1.2fr_1fr] md:items-center">
@@ -106,13 +112,13 @@ const ServiceInfo: React.FC<{ kind: 'gifts' | 'flights' }> = ({ kind }) => {
             </li>
           ))}
         </ul>
-        <Link
+        <ServiceLink
           to={c.to}
           className="mt-7 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition-transform active:scale-95"
         >
           {c.cta} <ArrowRight className="h-4 w-4" />
-        </Link>
-        <p className="mt-2 text-xs text-[#71717A]">You’ll be asked to log in or create a free account.</p>
+        </ServiceLink>
+        {wa ? <p className="mt-2 text-xs text-[#71717A]">Opens a WhatsApp chat with our team.</p> : <p className="mt-2 text-xs text-[#71717A]">You’ll be asked to log in or create a free account.</p>}
       </div>
       <div className="flex justify-center">
         <span className="flex h-40 w-40 items-center justify-center rounded-[2rem] bg-brand/10 text-brand sm:h-48 sm:w-48">

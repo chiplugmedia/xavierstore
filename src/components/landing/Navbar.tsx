@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { ServiceLink } from '../../components/common/ServiceLink';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, ChevronDown } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
@@ -118,7 +119,7 @@ export const Navbar: React.FC = () => {
                       {SERVICE_PAGES.map((p) => {
                         const Icon = p.icon;
                         return (
-                          <Link
+                          <ServiceLink
                             key={p.kind}
                             to={p.to}
                             role="menuitem"
@@ -134,7 +135,7 @@ export const Navbar: React.FC = () => {
                               </span>
                               <span className="block truncate text-[11px] font-medium text-[#71717A]">{p.desc}</span>
                             </span>
-                          </Link>
+                          </ServiceLink>
                         );
                       })}
                     </div>
@@ -217,7 +218,7 @@ export const Navbar: React.FC = () => {
                       {SERVICE_PAGES.map((p) => {
                         const Icon = p.icon;
                         return (
-                          <Link
+                          <ServiceLink
                             key={p.kind}
                             to={p.to}
                             className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold ${
@@ -228,7 +229,7 @@ export const Navbar: React.FC = () => {
                           >
                             <Icon className="h-4 w-4" /> {p.label}
                             {p.soon && <span className="ml-auto rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-600 dark:text-amber-400">Soon</span>}
-                          </Link>
+                          </ServiceLink>
                         );
                       })}
                     </div>

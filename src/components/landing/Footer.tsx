@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { ServiceLink } from '../../components/common/ServiceLink';
 import { Link } from 'react-router-dom';
 import { ArrowUp } from 'lucide-react';
 import { FaInstagram, FaTelegramPlane, FaTiktok } from 'react-icons/fa';
@@ -89,10 +90,10 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2.5 text-sm text-white/90">
               {SERVICE_PAGES.map((item) => (
                 <li key={item.kind}>
-                  <Link to={item.to} className="transition-colors hover:text-white hover:underline underline-offset-4">
+                  <ServiceLink to={item.to} className="transition-colors hover:text-white hover:underline underline-offset-4">
                     {item.label}
                     {item.soon && <span className="ml-1.5 text-[10px] font-bold uppercase opacity-70">Soon</span>}
-                  </Link>
+                  </ServiceLink>
                 </li>
               ))}
             </ul>

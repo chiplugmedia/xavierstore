@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { ServiceLink } from '../components/common/ServiceLink';
 import { Link, useLocation, Navigate } from 'react-router-dom';
 import { AnimatedOutlet } from '../components/motion/AnimatedOutlet';
 import { motion } from 'framer-motion';
@@ -199,7 +200,7 @@ export const DashboardLayout: React.FC = () => {
     const active = isActive(item.to);
     const Icon = item.icon;
     return (
-      <Link
+      <ServiceLink
         key={item.to}
         to={item.to}
         onClick={item.to === '/dashboard/notifications' ? handleResetNotifications : undefined}
@@ -230,7 +231,7 @@ export const DashboardLayout: React.FC = () => {
             {item.badge > 99 ? '99+' : item.badge}
           </span>
         )}
-      </Link>
+      </ServiceLink>
     );
   };
 

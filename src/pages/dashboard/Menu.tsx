@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ServiceLink } from '../../components/common/ServiceLink';
 import { useSiteName } from '../../components/brand/BrandLogo';
 import { Link } from 'react-router-dom';
 import { userService } from '../../services/api';
@@ -147,7 +148,7 @@ export const Menu: React.FC = () => {
           {services.map((s, i) => {
             const Icon = s.icon;
             return (
-              <Link
+              <ServiceLink
                 key={s.to}
                 to={s.to}
                 className="dx-tile dx-reveal relative flex flex-col items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-1 py-3.5 dark:border-white/[0.07] dark:bg-[#111113]"
@@ -160,7 +161,7 @@ export const Menu: React.FC = () => {
                 {s.soon && (
                   <span className="absolute right-1.5 top-1.5 rounded-full bg-brand px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-white">Soon</span>
                 )}
-              </Link>
+              </ServiceLink>
             );
           })}
         </div>

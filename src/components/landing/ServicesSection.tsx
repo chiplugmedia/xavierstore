@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { ServiceLink } from '../../components/common/ServiceLink';
 import { useSiteName } from '../brand/BrandLogo';
 import { Link } from 'react-router-dom';
 import {
@@ -102,7 +103,7 @@ const ServiceCard: React.FC<{
   const Icon = item.icon;
 
   return (
-    <Link
+    <ServiceLink
       to={item.to}
       style={{ transitionDelay: `${index * 85}ms` }}
       className={`relative flex flex-col overflow-hidden rounded-2xl border border-black/10 bg-[#F4F4F5] p-4 shadow-sm transition-all duration-500 dark:border-white/10 dark:bg-[#141417] dark:shadow-none sm:p-6 active:scale-[0.98] ${
@@ -133,7 +134,7 @@ const ServiceCard: React.FC<{
         <h3 className="mb-1.5 text-[15px] font-bold leading-snug text-[#09090B] dark:text-white sm:mb-2 sm:text-lg">{item.title}</h3>
         <p className="text-xs leading-relaxed text-[#52525B] dark:text-[#A1A1AA] sm:text-sm">{item.description}</p>
       </div>
-    </Link>
+    </ServiceLink>
   );
 };
 
