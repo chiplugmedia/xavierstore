@@ -1,6 +1,6 @@
 /* Xavierstore service worker: makes the site installable and shows a fallback page when offline.
    It never caches API calls or built assets, so a new deploy is always picked up straight away. */
-const CACHE = 'logtek-shell-v3';
+const CACHE = 'logtek-shell-v4';
 const SHELL = ['/', '/brand/xavierstore-mark-dark-192.png'];
 
 self.addEventListener('install', (e) => {

@@ -36,7 +36,6 @@ import { Overview } from './pages/dashboard/Overview';
 import { Deposit } from './pages/dashboard/Deposit';
 import { BoostAccount } from './pages/dashboard/BoostAccount';
 import { BuyAccount } from './pages/dashboard/BuyAccount';
-// Buy Number is paused: users see a coming-soon page. To re-open, route back to BuyNumber from './pages/dashboard/BuyNumber'.
 import { BuyNumber } from './pages/dashboard/BuyNumber';
 import { AdminNumbers } from './pages/admin/AdminNumbers';
 import { PayBills } from './pages/dashboard/PayBills';
