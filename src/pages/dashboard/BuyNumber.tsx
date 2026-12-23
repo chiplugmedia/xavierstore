@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { shopService } from '../../services/api';
+import { shopService, numberService } from '../../services/api';
 import { PlatformIcon, SOCIAL_BRANDS, isBrand } from '../../data/socialBrands';
 import { countryFlag } from '../../utils/countryFlag';
 import {
@@ -178,7 +178,7 @@ const ActiveNumber: React.FC<{ initial: NumberOrder; onChange: () => void }> = (
     let stop = false;
     const tick = async () => {
       try {
-        const res = await shopService.order(o.id);
+        const res = await numberService.order(o.id);
         const next = res.data?.order as NumberOrder;
         if (!stop && next) {
           setO(next);
@@ -205,7 +205,7 @@ const ActiveNumber: React.FC<{ initial: NumberOrder; onChange: () => void }> = (
     setCancelling(true);
     setErr(null);
     try {
-      const res = await shopService.cancelNumber(o.id);
+      const res = await numberService.cancel(o.id);
       setO(res.data?.order);
       onChange();
     } catch (e: any) {
@@ -443,7 +443,7 @@ export const BuyNumber: React.FC = () => {
 
   const loadActive = useCallback(async () => {
     try {
-      const res = await shopService.orders('number');
+      const res = await numberService.orders();
       const list: NumberOrder[] = res.data?.orders || [];
       // open numbers + anything finished in the last 30 minutes
       setActive(list.filter((o) => OPEN.includes(o.status) || o.status === 'review' || Date.now() - new Date(o.createdAt).getTime() < 30 * 60000).slice(0, 10));
@@ -537,7 +537,7 @@ export const BuyNumber: React.FC = () => {
             <div className="mt-5 grid grid-cols-3 gap-2 sm:max-w-md sm:gap-3">
               {[
                 { icon: Globe2, t: countries?.length ? `${countries.length}+ countries` : 'Worldwide' },
-                { icon: Clock, t: '20 min window' },
+                { icon: Clock, t: '15–20 min window' },
                 { icon: RotateCcw, t: 'Auto refund' },
               ].map((f) => {
                 const Icon = f.icon;
@@ -755,7 +755,7 @@ export const BuyNumber: React.FC = () => {
                 { icon: Smartphone, t: 'Pick an app & country', d: 'Prices change by country.' },
                 { icon: Hash, t: 'Get your number', d: 'Paste it into the app’s sign-up screen.' },
                 { icon: MessageSquareText, t: 'Receive the code', d: 'The SMS appears on this page within minutes.' },
-                { icon: RotateCcw, t: 'No code? No charge', d: 'Cancel after 2 min, or wait 20 min for an automatic refund.' },
+                { icon: RotateCcw, t: 'No code? No charge', d: 'Cancel after 2 min, or let it expire for an automatic refund.' },
               ].map((s, i) => {
                 const Icon = s.icon;
                 return (
@@ -779,7 +779,7 @@ export const BuyNumber: React.FC = () => {
             </p>
             <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
               <li>Numbers are for one-time verification, not calls.</li>
-              <li>Use the number right away — it expires after 20 minutes.</li>
+              <li>Use the number right away — it expires after 15 to 20 minutes (see the timer).</li>
               <li>You are only charged if a code arrives; otherwise it’s refunded.</li>
             </ul>
           </section>
@@ -848,7 +848,7 @@ export const BuyNumber: React.FC = () => {
           ['Service', service?.name || ''],
           ['Country', country ? `${countryFlag(country.name)} ${country.name}` : ''],
           ['Quantity', `${qty} × ${formatNaira(price)}`],
-          ['Valid for', '20 minutes'],
+          ['Valid for', '15–20 minutes'],
           ['Refund', 'Automatic if no SMS'],
         ]}
         onConfirm={async () => {
@@ -858,7 +858,7 @@ export const BuyNumber: React.FC = () => {
           let error: string | null = null;
           for (let i = 0; i < qty; i++) {
             try {
-              const res = await shopService.buyNumber(service.code, country.id);
+              const res = await numberService.buy(service.code, country.id);
               const order: NumberOrder = res.data?.order;
               if (order) {
                 got.push(order);

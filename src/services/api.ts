@@ -312,6 +312,21 @@ export const adminManualDepositService = {
 };
 
 // 6b. SHOP — numbers, accounts, boost (CodedFone catalog, paid from wallet)
+// 6b. BUY NUMBER — 5sim.net activation numbers, paid from the wallet
+export const numberService = {
+  buy: (service: string, country: number) => api.post('/numbers/orders', { service, country }, { timeout: 60000 }),
+  orders: () => api.get('/numbers/orders'),
+  order: (id: number) => api.get(`/numbers/orders/${id}`),
+  cancel: (id: number) => api.post(`/numbers/orders/${id}`, { action: 'cancel' }, { timeout: 30000 }),
+};
+export const adminNumbersService = {
+  get: (params?: { status?: string; search?: string; page?: number }) => api.get('/admin/numbers', { params }),
+  save: (data: Record<string, any>) => api.post('/admin/numbers', { action: 'save', ...data }),
+  test: () => api.post('/admin/numbers', { action: 'test' }, { timeout: 30000 }),
+  refund: (id: number) => api.post('/admin/numbers', { action: 'refund', id }),
+  recheck: (id: number) => api.post('/admin/numbers', { action: 'recheck', id }, { timeout: 30000 }),
+};
+
 export const shopService = {
   analytics: (days: number = 30) => api.get('/shop/analytics', { params: { days } }),
   numberServices: () => api.get('/shop/catalog', { params: { type: 'numbers' } }),

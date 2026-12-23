@@ -37,7 +37,8 @@ import { Deposit } from './pages/dashboard/Deposit';
 import { BoostAccount } from './pages/dashboard/BoostAccount';
 import { BuyAccount } from './pages/dashboard/BuyAccount';
 // Buy Number is paused: users see a coming-soon page. To re-open, route back to BuyNumber from './pages/dashboard/BuyNumber'.
-import { BuyNumberComingSoon } from './pages/dashboard/BuyNumberComingSoon';
+import { BuyNumber } from './pages/dashboard/BuyNumber';
+import { AdminNumbers } from './pages/admin/AdminNumbers';
 import { PayBills } from './pages/dashboard/PayBills';
 import { Esim } from './pages/dashboard/Esim';
 import { AdminEsim } from './pages/admin/AdminEsim';
@@ -153,7 +154,7 @@ export const App: React.FC = () => {
               <Route path="deposit" element={<Deposit />} />
               <Route path="boost" element={<BoostAccount />} />
               <Route path="buy-account" element={<BuyAccount />} />
-              <Route path="buy-number" element={<BuyNumberComingSoon />} />
+              <Route path="buy-number" element={<BuyNumber />} />
               <Route path="pay-bills" element={<PayBills />} />
               <Route path="esim" element={<Esim />} />
               <Route path="gifts" element={<Gifts />} />
@@ -200,6 +201,7 @@ export const App: React.FC = () => {
               <Route path="virtual-accounts" element={<VirtualAccountsList />} />
               <Route path="codedfone" element={<CodedFone />} />
               <Route path="buy-accounts" element={<BuyAccounts />} />
+              <Route path="numbers" element={<AdminNumbers />} />
               <Route path="esim" element={<AdminEsim />} />
               <Route path="gifts-flights" element={<Navigate to="/admin/gifts-flights/gifts" replace />} />
               <Route path="gifts-flights/:tab" element={<AdminGiftsFlights />} />

@@ -92,7 +92,7 @@ export const Menu: React.FC = () => {
   const services: Row[] = [
     { to: '/dashboard/boost', icon: Rocket, title: 'Boost' },
     { to: '/dashboard/buy-account', icon: ShoppingBag, title: 'Accounts' },
-    { to: '/dashboard/buy-number', icon: Smartphone, title: 'Numbers', soon: true },
+    { to: '/dashboard/buy-number', icon: Smartphone, title: 'Numbers' },
     { to: '/dashboard/pay-bills', icon: Receipt, title: 'Bills' },
     { to: '/dashboard/esim', icon: Cpu, title: 'eSIM' },
     { to: '/dashboard/gifts', icon: Gift, title: 'Gifts' },

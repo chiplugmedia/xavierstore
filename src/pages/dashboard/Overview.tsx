@@ -261,7 +261,7 @@ export const Overview: React.FC = () => {
     },
     {
       title: "Buy Number",
-      desc: "Coming soon",
+      desc: "Get SMS codes for any app",
       icon: Smartphone,
       to: "/dashboard/buy-number",
       tone: {

@@ -162,7 +162,7 @@ export const DashboardLayout: React.FC = () => {
       items: [
         { to: '/dashboard/boost', label: 'Boost Account', icon: Rocket },
         { to: '/dashboard/buy-account', label: 'Buy Account', icon: ShoppingBag },
-        { to: '/dashboard/buy-number', label: 'Buy Number', icon: Smartphone, soon: true },
+        { to: '/dashboard/buy-number', label: 'Buy Number', icon: Smartphone },
         { to: '/dashboard/pay-bills', label: 'Pay Bills', icon: Receipt },
         { to: '/dashboard/esim', label: 'eSIM', icon: Cpu },
         { to: '/dashboard/gifts', label: 'Sending of Gifts', icon: Gift },
