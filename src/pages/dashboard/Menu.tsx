@@ -28,7 +28,7 @@ import {
   Package,
   Cpu,
   Gift,
-  PlaneTakeoff,
+  PlaneTakeoff, BadgeCheck, AudioLines
 } from 'lucide-react';
 
 type Row = { to: string; icon: React.ElementType; title: string; desc?: string; soon?: boolean };
@@ -98,6 +98,8 @@ export const Menu: React.FC = () => {
     { to: '/dashboard/esim', icon: Cpu, title: 'eSIM' },
     { to: '/dashboard/gifts', icon: Gift, title: 'Gifts' },
     { to: '/dashboard/flights', icon: PlaneTakeoff, title: 'Flights' },
+    { to: '/dashboard/verification', icon: BadgeCheck, title: 'Verify' },
+    { to: '/dashboard/voice-notes', icon: AudioLines, title: 'Voice' },
   ];
 
   const profileRows: Row[] = [

@@ -39,7 +39,7 @@ import {
   Check,
   Cpu,
   Gift,
-  PlaneTakeoff,
+  PlaneTakeoff, BadgeCheck, AudioLines
 } from "lucide-react";
 
 export const Overview: React.FC = () => {
@@ -298,6 +298,28 @@ export const Overview: React.FC = () => {
       desc: "Local & international flights",
       icon: PlaneTakeoff,
       to: "/dashboard/flights",
+      tone: {
+        card: "from-white to-zinc-100 dark:from-[#18181b] dark:to-[#111113] border-zinc-200 dark:border-white/[0.07]",
+        icon: "bg-zinc-900/[0.06] text-zinc-900 dark:bg-white/10 dark:text-white",
+        glow: "",
+      },
+    },
+    {
+      title: "Verification",
+      desc: "Get your social accounts verified",
+      icon: BadgeCheck,
+      to: "/dashboard/verification",
+      tone: {
+        card: "from-white to-zinc-100 dark:from-[#18181b] dark:to-[#111113] border-zinc-200 dark:border-white/[0.07]",
+        icon: "bg-zinc-900/[0.06] text-zinc-900 dark:bg-white/10 dark:text-white",
+        glow: "",
+      },
+    },
+    {
+      title: "Voice Notes",
+      desc: "Custom voice notes made for you",
+      icon: AudioLines,
+      to: "/dashboard/voice-notes",
       tone: {
         card: "from-white to-zinc-100 dark:from-[#18181b] dark:to-[#111113] border-zinc-200 dark:border-white/[0.07]",
         icon: "bg-zinc-900/[0.06] text-zinc-900 dark:bg-white/10 dark:text-white",
