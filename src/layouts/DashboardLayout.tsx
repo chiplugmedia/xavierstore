@@ -455,7 +455,7 @@ export const DashboardLayout: React.FC = () => {
             {/* Left: logo (mobile) / breadcrumb + page title */}
             <div className="flex min-w-0 items-center gap-3">
               <Link to="/dashboard" className="md:hidden shrink-0">
-                <BrandLogo imgClassName="h-9" wordmarkSize="text-xl" />
+                <BrandLogo imgClassName="h-6 sm:h-8 !max-w-[104px] sm:!max-w-[150px]" wordmarkSize="text-base sm:text-lg" />
               </Link>
               <span className="hidden sm:block md:hidden h-6 w-px bg-zinc-200 dark:bg-white/10" />
               <div key={pageTitle} className="dx-reveal hidden sm:block min-w-0">
