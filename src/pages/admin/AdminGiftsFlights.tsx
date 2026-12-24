@@ -216,36 +216,13 @@ const ItemEditor: React.FC<{ kind: Kind; item: any; onClose: () => void; onSaved
               <span className={label}>Country or note (optional)</span>
               <input className={input} maxLength={160} placeholder="Canada" value={f.subtitle || ''} onChange={set('subtitle')} />
             </label>
-            <div>
-              <span className={label}>One-way fare per traveller (₦)</span>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block">
-                  <span className="mb-1 block text-[11px] text-zinc-500">Economy Class *</span>
-                  <input className={input} required inputMode="decimal" value={f.price} onChange={set('price')} />
-                </label>
-                {(
-                  [
-                    ['premium', 'Premium Economy'],
-                    ['business', 'Business Class'],
-                    ['first', 'First Class'],
-                  ] as const
-                ).map(([k, t]) => (
-                  <label key={k} className="block">
-                    <span className="mb-1 block text-[11px] text-zinc-500">{t}</span>
-                    <input
-                      className={input}
-                      inputMode="decimal"
-                      placeholder="Not offered"
-                      value={f.fares?.[k] || ''}
-                      onChange={(e) => setF((s: any) => ({ ...s, fares: { ...s.fares, [k]: e.target.value } }))}
-                    />
-                  </label>
-                ))}
-              </div>
+            <label className="block">
+              <span className={label}>One-way fare (₦) *</span>
+              <input className={input} required inputMode="decimal" value={f.price} onChange={set('price')} />
               <span className="mt-1 block text-[11px] text-zinc-500">
-                Leave a cabin empty if you don’t sell it. A return trip is charged at 2 × the one-way fare, times the number of travellers.
+                This is the Amount on the flight ticket form. A return flight is charged at 2 × the one-way fare.
               </span>
-            </div>
+            </label>
           </>
         )}
 
@@ -816,7 +793,7 @@ export const AdminGiftsFlights: React.FC = () => {
                   ? 'No gifts yet. Upload your first gift with a photo and price, and users can start sending it.'
                   : kind === 'esim'
                     ? 'No eSIM products yet. List your first one with an image, price and the details buyers must fill in.'
-                    : 'No destinations yet. Add a city with its airport code and fares; users then search and book flights to it.'}
+                    : 'No destinations yet. Add a city with its airport code and fare; users then book flights to it.'}
               </p>
             ) : (
               <div className="divide-y divide-zinc-100 dark:divide-white/5">
@@ -833,10 +810,7 @@ export const AdminGiftsFlights: React.FC = () => {
                       <span className="block truncate text-xs text-zinc-500">
                         {kind === 'flight'
                           ? it.code
-                            ? `${[['Economy', it.fares?.economy], ['Premium', it.fares?.premium], ['Business', it.fares?.business], ['First', it.fares?.first]]
-                                .filter(([, v]) => Number(v) > 0)
-                                .map(([k, v]) => `${k} ${naira(v)}`)
-                                .join(' · ')}`
+                            ? `One way ${naira(it.price)} · Return ${naira(Number(it.price) * 2)}`
                             : 'Old flight listing: edit it to add an airport code'
                           : kind === 'esim'
                           ? `${it.fields?.length || 0} field${it.fields?.length === 1 ? '' : 's'} · ${it.delivery || 'No delivery time'}`

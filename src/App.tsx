@@ -174,7 +174,7 @@ export const App: React.FC = () => {
               <Route path="esim" element={<EsimStore />} />
               <Route path="esim/:id" element={<EsimStore />} />
               <Route path="gifts" element={<Gifts />} />
-              {/* Flight Tickets: search (trip, from, to, dates, travellers, cabin) → traveller names → pay; ticket PDF emailed on approval */}
+              {/* Flight Tickets: name, date of birth, type of flight, from, to, gender, date, amount → pay; ticket PDF emailed on approval */}
               <Route path="flights" element={<FlightBooking />} />
               <Route path="verification" element={<Verification />} />
               <Route path="voice-notes" element={<VoiceNotes />} />
