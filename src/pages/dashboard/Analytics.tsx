@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BarChart3, Wallet, ShoppingCart, TrendingUp, CalendarCheck, Rocket, ShoppingBag, Smartphone, Receipt, Table2, ArrowRight, AlertCircle, Clock } from 'lucide-react';
+import { BarChart3, Wallet, ShoppingCart, TrendingUp, CalendarCheck, Rocket, ShoppingBag, Smartphone, Receipt, Table2, ArrowRight, AlertCircle, Clock, Cpu, PlaneTakeoff, Gift, BadgeCheck, AudioLines } from 'lucide-react';
 import { shopService } from '../../services/api';
 import { PageHeader, cardCls, formatNaira } from '../../components/dashboard/ServiceKit';
 
@@ -10,7 +10,7 @@ import { PageHeader, cardCls, formatNaira } from '../../components/dashboard/Ser
 
 type Range = 7 | 30 | 90;
 type Metric = 'spent' | 'orders';
-type Product = 'smm' | 'log' | 'number' | 'vtu';
+type Product = 'smm' | 'log' | 'number' | 'vtu' | 'esim' | 'flight' | 'gift' | 'verify' | 'voice';
 
 interface Point {
   day: string;
@@ -20,7 +20,7 @@ interface Point {
 interface Data {
   days: number;
   totals: { spent: number; orders: number; avg: number; activeDays: number; open: number };
-  products: Record<Product, { orders: number; spent: number }>;
+  products: Partial<Record<Product, { orders: number; spent: number }>>;
   series: Point[];
 }
 
@@ -29,6 +29,11 @@ const PRODUCTS: { id: Product; label: string; icon: React.ElementType; to: strin
   { id: 'log', label: 'Account Purchases', icon: ShoppingBag, to: '/dashboard/buy-account' },
   { id: 'number', label: 'Number Purchases', icon: Smartphone, to: '/dashboard/buy-number' },
   { id: 'vtu', label: 'Bill Payments', icon: Receipt, to: '/dashboard/pay-bills' },
+  { id: 'esim', label: 'eSIM', icon: Cpu, to: '/dashboard/esim' },
+  { id: 'flight', label: 'Flight Tickets', icon: PlaneTakeoff, to: '/dashboard/flights' },
+  { id: 'gift', label: 'Sending of Gifts', icon: Gift, to: '/dashboard/gifts' },
+  { id: 'verify', label: 'Account Verification', icon: BadgeCheck, to: '/dashboard/verification' },
+  { id: 'voice', label: 'Voice Notes', icon: AudioLines, to: '/dashboard/voice-notes' },
 ];
 
 const dayLabel = (iso: string, long = false) =>
@@ -222,16 +227,20 @@ export const Analytics: React.FC = () => {
         })}
       </div>
 
-      {/* per product */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {PRODUCTS.map((p, i) => {
+      {/* per service: the ones used most come first */}
+      <div className="flex items-end justify-between gap-3">
+        <h2 className="text-base font-bold text-zinc-900 dark:text-white">By service</h2>
+        {data && <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{PRODUCTS.filter((p) => (data.products[p.id]?.orders || 0) > 0).length} of {PRODUCTS.length} services used</p>}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {(data ? [...PRODUCTS].sort((a, b) => (data.products[b.id]?.spent || 0) - (data.products[a.id]?.spent || 0) || (data.products[b.id]?.orders || 0) - (data.products[a.id]?.orders || 0)) : PRODUCTS).map((p, i) => {
           const Icon = p.icon;
-          const v = data?.products[p.id];
+          const v = data ? data.products[p.id] || { orders: 0, spent: 0 } : undefined;
           const share = data && data.totals.spent > 0 && v ? v.spent / data.totals.spent : 0;
           return (
-            <Link key={p.id} to={p.to} className={`${cardCls} dx-reveal block p-4 sm:p-5 active:scale-[0.99]`} style={{ ['--d' as any]: `${280 + i * 60}ms` }}>
+            <Link key={p.id} to={p.to} className={`${cardCls} dx-reveal block p-4 sm:p-5 active:scale-[0.99]`} style={{ ['--d' as any]: `${280 + i * 40}ms` }}>
               <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-100 text-zinc-800 dark:bg-white/[0.06] dark:text-zinc-100">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/10 text-brand dark:bg-brand/15 dark:text-brand-300">
                   <Icon className="h-4 w-4" />
                 </span>
                 <h3 className="text-sm font-bold text-zinc-900 dark:text-white">{p.label}</h3>
@@ -260,7 +269,7 @@ export const Analytics: React.FC = () => {
       </div>
 
       {/* over time */}
-      <section className={`${cardCls} dx-reveal p-4 sm:p-6`} style={{ ['--d' as any]: '460ms' }}>
+      <section className={`${cardCls} dx-reveal p-4 sm:p-6`} style={{ ['--d' as any]: '640ms' }}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-bold text-zinc-900 dark:text-white">{metric === 'spent' ? 'Spend' : 'Orders'} over time</h2>
           <div className="flex items-center gap-2">
