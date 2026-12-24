@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { shopService } from '../../services/api';
+import { shopService, numberService } from '../../services/api';
 import { BrandIcon, type BrandId } from '../../data/socialBrands';
 import { PageHeader, cardCls, formatNaira } from '../../components/dashboard/ServiceKit';
 import { useCountUp } from '../../hooks/useCountUp';
@@ -32,13 +32,19 @@ import {
   SearchX,
   AlertTriangle,
   Ban,
+  Cpu,
+  PlaneTakeoff,
+  Gift,
+  BadgeCheck,
+  AudioLines,
+  Mail,
 } from 'lucide-react';
 
 /* ------------------------------------------------------------------ */
-/* Orders come from /api/shop/orders (boost, accounts, numbers).        */
+/* Orders come from /api/shop/orders: every service in one list.       */
 /* ------------------------------------------------------------------ */
 
-type Kind = 'boost' | 'account' | 'number' | 'bill';
+type Kind = 'boost' | 'account' | 'number' | 'bill' | 'esim' | 'flight' | 'gift' | 'verify' | 'voice';
 type Status = 'pending' | 'processing' | 'completed' | 'partial' | 'cancelled' | 'refunded' | 'review';
 
 interface Provider { short: string; bg: string; fg: string }
@@ -69,6 +75,12 @@ interface Order {
   pins?: string[];
   logo?: string | null;
   customerName?: string | null;
+  // eSIM, flights, gifts, verification, voice notes
+  details?: { label: string; value: string }[];
+  note?: string;
+  deliveredTo?: string;
+  /** numbers bought through 5sim are cancelled through their own API */
+  source?: 'fsnum';
 }
 
 const BRAND_RULES: [BrandId, RegExp][] = [
@@ -92,12 +104,19 @@ const KIND_PROVIDER: Record<Kind, Provider> = {
   account: { short: 'ACC', bg: '#3f3f46', fg: '#ffffff' },
   number: { short: 'SMS', bg: '#52525b', fg: '#ffffff' },
   bill: { short: 'BILL', bg: '#71717a', fg: '#ffffff' },
+  esim: { short: 'eSIM', bg: '#2563EB', fg: '#ffffff' },
+  flight: { short: 'FLY', bg: '#1D4ED8', fg: '#ffffff' },
+  gift: { short: 'GIFT', bg: '#3B82F6', fg: '#ffffff' },
+  verify: { short: 'VER', bg: '#1E40AF', fg: '#ffffff' },
+  voice: { short: 'VOX', bg: '#1E3A8A', fg: '#ffffff' },
 };
+const EXTRA_KIND: Record<string, Kind> = { esim: 'esim', flight: 'flight', gift: 'gift', verify: 'verify', voice: 'voice' };
 
 const mapStatus = (s: string, refunded: number): Status => {
   switch (s) {
     case 'processing':
     case 'waiting':
+    case 'in progress':
     case 'in_progress':
       return 'processing';
     case 'pending':
@@ -111,6 +130,8 @@ const mapStatus = (s: string, refunded: number): Status => {
     case 'failed':
     case 'refunded':
       return 'refunded';
+    case 'cancelled':
+      return 'cancelled';
     default:
       return refunded ? 'refunded' : 'pending';
   }
@@ -148,6 +169,26 @@ const fromApi = (o: any): Order => {
       customerName: o.customerName,
     };
   }
+  if (EXTRA_KIND[o.product]) {
+    const k = EXTRA_KIND[o.product];
+    return {
+      id: o.ref,
+      dbId: o.id,
+      kind: k,
+      title: o.title,
+      provider: KIND_PROVIDER[k],
+      amount: Number(o.amount) || 0,
+      refundAmount: Number(o.refundAmount) || 0,
+      status: mapStatus(o.status, o.refunded ? 1 : 0),
+      rawStatus: o.status,
+      createdAt: o.createdAt,
+      quantity: o.quantity || undefined,
+      expiresAt: o.expiresAt,
+      details: o.details || [],
+      note: o.note || '',
+      deliveredTo: o.deliveredTo || '',
+    };
+  }
   const kind: Kind = o.product === 'smm' ? 'boost' : o.product === 'log' ? 'account' : 'number';
   const brand = brandOf(`${o.title} ${o.service || ''}`);
   return {
@@ -170,6 +211,7 @@ const fromApi = (o: any): Order => {
     phone: o.phone ? `+${String(o.phone).replace(/^\+/, '')}` : undefined,
     smsCode: o.code || undefined,
     expiresAt: o.expiresAt,
+    source: o.product === 'fsnum' ? 'fsnum' : undefined,
   };
 };
 
@@ -179,6 +221,11 @@ const KINDS: { id: Kind | 'all'; label: string; icon: React.ElementType }[] = [
   { id: 'account', label: 'Accounts', icon: ShoppingBag },
   { id: 'number', label: 'Numbers', icon: Smartphone },
   { id: 'bill', label: 'Bills', icon: Receipt },
+  { id: 'esim', label: 'eSIM', icon: Cpu },
+  { id: 'flight', label: 'Flights', icon: PlaneTakeoff },
+  { id: 'gift', label: 'Gifts', icon: Gift },
+  { id: 'verify', label: 'Verification', icon: BadgeCheck },
+  { id: 'voice', label: 'Voice Notes', icon: AudioLines },
 ];
 
 const STATUS_META: Record<Status, { label: string; cls: string; icon: React.ElementType; live?: boolean }> = {
@@ -191,9 +238,32 @@ const STATUS_META: Record<Status, { label: string; cls: string; icon: React.Elem
   review: { label: 'Under review', cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/30', icon: AlertTriangle },
 };
 
-const STATUS_FILTERS: (Status | 'all')[] = ['all', 'processing', 'pending', 'completed', 'partial', 'refunded', 'review'];
+const STATUS_FILTERS: (Status | 'all')[] = ['all', 'processing', 'pending', 'completed', 'partial', 'refunded', 'cancelled', 'review'];
 
-const KIND_LABEL: Record<Kind, string> = { boost: 'Boost', account: 'Account', number: 'Number', bill: 'Bill' };
+const KIND_LABEL: Record<Kind, string> = {
+  boost: 'Boost',
+  account: 'Account',
+  number: 'Number',
+  bill: 'Bill',
+  esim: 'eSIM',
+  flight: 'Flight ticket',
+  gift: 'Gift',
+  verify: 'Verification',
+  voice: 'Voice note',
+};
+const AGAIN: Record<Kind, string> = {
+  boost: '/dashboard/boost',
+  account: '/dashboard/buy-account',
+  number: '/dashboard/buy-number',
+  bill: '/dashboard/pay-bills',
+  esim: '/dashboard/esim',
+  flight: '/dashboard/flights',
+  gift: '/dashboard/gifts',
+  verify: '/dashboard/verification',
+  voice: '/dashboard/voice-notes',
+};
+/** services fulfilled by our team: show "Waiting for approval" instead of "Processing" */
+const MANUAL: Kind[] = ['esim', 'flight', 'gift'];
 
 const relTime = (iso: string) => {
   const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
@@ -307,10 +377,16 @@ const OrderDetail: React.FC<{ o: Order; onClose?: () => void; onUpdated?: (o: Or
     setCancelling(true);
     setActionErr(null);
     try {
-      const res = await shopService.cancelNumber(o.dbId);
-      if (res.data?.order) onUpdated?.(fromApi(res.data.order));
+      if (o.source === 'fsnum') {
+        const res = await numberService.cancel(o.dbId);
+        const u = res.data?.order;
+        if (u) onUpdated?.(fromApi({ ...u, product: 'fsnum', refundAmount: u.status === 'refunded' ? u.amount : 0 }));
+      } else {
+        const res = await shopService.cancelNumber(o.dbId);
+        if (res.data?.order) onUpdated?.(fromApi(res.data.order));
+      }
     } catch (e: any) {
-      setActionErr(e.message);
+      setActionErr(e?.response?.data?.error || e.message);
     } finally {
       setCancelling(false);
     }
@@ -325,16 +401,23 @@ const OrderDetail: React.FC<{ o: Order; onClose?: () => void; onUpdated?: (o: Or
   const failed = o.status === 'cancelled' || o.status === 'refunded' || o.status === 'review';
   const steps = [
     { label: 'Order placed', done: true },
-    { label: o.kind === 'number' ? 'Waiting for SMS' : o.kind === 'bill' ? 'Sending to provider' : 'Processing', done: o.status !== 'pending' },
+    {
+      label: o.kind === 'number' ? 'Waiting for SMS' : o.kind === 'bill' ? 'Sending to provider' : MANUAL.includes(o.kind) ? 'Being handled by our team' : 'Processing',
+      done: o.status !== 'pending',
+    },
     {
       label: failed
         ? o.status === 'refunded'
           ? 'Refunded to wallet'
+          : o.status === 'cancelled'
+          ? 'Cancelled'
           : o.status === 'review'
           ? 'Being checked by support'
           : 'Cancelled'
         : o.status === 'partial'
         ? `Partially delivered · ${formatNaira(o.refundAmount)} refunded`
+        : o.kind === 'esim' || o.kind === 'flight'
+        ? 'Delivered to your email'
         : 'Completed',
       done: !['pending', 'processing'].includes(o.status),
       failed,
@@ -525,6 +608,28 @@ const OrderDetail: React.FC<{ o: Order; onClose?: () => void; onUpdated?: (o: Or
         </div>
       )}
 
+      {['esim', 'flight', 'gift', 'verify', 'voice'].includes(o.kind) && (o.details?.length || o.note || o.deliveredTo || o.status === 'pending') ? (
+        <div className="space-y-2 rounded-2xl border border-zinc-200 p-4 text-xs dark:border-white/[0.08]">
+          {(o.details || []).map((d, i) => (
+            <div key={`${d.label}-${i}`} className="flex items-start justify-between gap-3">
+              <span className="shrink-0 text-zinc-500 dark:text-zinc-400">{d.label}</span>
+              <span className="min-w-0 break-words text-right font-semibold text-zinc-900 dark:text-white">{d.value}</span>
+            </div>
+          ))}
+          {o.deliveredTo && (
+            <p className="flex items-center gap-1.5 rounded-xl bg-emerald-500/10 px-3 py-2 font-medium text-emerald-700 dark:text-emerald-400">
+              <Mail className="h-3.5 w-3.5 shrink-0" /> Sent to {o.deliveredTo}. Check your inbox (and spam).
+            </p>
+          )}
+          {o.note && !o.deliveredTo && <p className="rounded-xl bg-brand/10 px-3 py-2 font-medium text-brand dark:text-brand-300">{o.note}</p>}
+          {o.status === 'pending' && MANUAL.includes(o.kind) && (
+            <p className="text-amber-600 dark:text-amber-400">
+              Pending: waiting for our team to approve it.{o.kind === 'gift' ? '' : ' You’ll get an email once it’s delivered.'}
+            </p>
+          )}
+        </div>
+      ) : null}
+
       {/* order id + actions */}
       <div className="flex items-center gap-2 rounded-2xl bg-zinc-50 px-3 py-2 dark:bg-white/[0.04]">
         <span className="text-[11px] text-zinc-500 dark:text-zinc-400">Order ID</span>
@@ -535,7 +640,7 @@ const OrderDetail: React.FC<{ o: Order; onClose?: () => void; onUpdated?: (o: Or
       <div className="grid grid-cols-2 gap-2.5">
         {(
           <Link
-            to={o.kind === 'boost' ? '/dashboard/boost' : o.kind === 'account' ? '/dashboard/buy-account' : o.kind === 'number' ? '/dashboard/buy-number' : '/dashboard/pay-bills'}
+            to={o.source === 'fsnum' ? '/dashboard/buy-number' : AGAIN[o.kind]}
             className="dx-btn-glow flex items-center justify-center gap-2 rounded-2xl py-3 text-sm font-bold active:scale-95"
           >
             <Repeat2 className="h-4 w-4" /> Order again
@@ -592,15 +697,13 @@ export const Orders: React.FC = () => {
 
   const updateOrder = (u: Order) => setOrders((list) => list.map((o) => (o.id === u.id ? u : o)));
 
-  const kindIndex = KINDS.findIndex((k) => k.id === kind);
-
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return orders.filter(
       (o) =>
         (kind === 'all' || o.kind === kind) &&
         (status === 'all' || o.status === status) &&
-        (!q || o.id.toLowerCase().includes(q) || o.title.toLowerCase().includes(q) || (o.link || '').toLowerCase().includes(q) || (o.recipient || '').includes(q))
+        (!q || o.id.toLowerCase().includes(q) || o.title.toLowerCase().includes(q) || (o.link || '').toLowerCase().includes(q) || (o.recipient || '').includes(q) || (o.details || []).some((d) => d.value.toLowerCase().includes(q)))
     );
   }, [orders, kind, status, query]);
 
@@ -630,7 +733,7 @@ export const Orders: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-28 lg:pb-10">
-      <PageHeader icon={Package} title="Orders" subtitle="Track every boost, account, number and bill you’ve bought." onRefresh={reload} />
+      <PageHeader icon={Package} title="Orders" subtitle="Track everything you’ve bought, across every service." onRefresh={reload} />
 
       {/* ============ STATS ============ */}
       <section className="dx-silver dx-glow-border dx-reveal relative overflow-hidden rounded-3xl" style={{ ['--d' as any]: '60ms' }}>
@@ -657,14 +760,10 @@ export const Orders: React.FC = () => {
         </div>
       </section>
 
-      {/* ============ KIND TABS (sliding indicator) ============ */}
+      {/* ============ KIND TABS ============ */}
       <nav className={`${cardCls} dx-reveal p-1.5`} style={{ ['--d' as any]: '100ms' }} aria-label="Order types">
-        <div className="relative grid grid-cols-5">
-          <span
-            className="dx-accent absolute inset-y-0 left-0 w-1/5 rounded-2xl shadow-lg shadow-black/20 transition-transform duration-500 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)]"
-            style={{ transform: `translateX(${kindIndex * 100}%)` }}
-          />
-          {KINDS.map((k) => {
+        <div className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
+          {KINDS.filter((k) => k.id === 'all' || k.id === kind || orders.some((o) => o.kind === k.id)).map((k) => {
             const Icon = k.icon;
             const active = k.id === kind;
             const count = k.id === 'all' ? orders.length : orders.filter((o) => o.kind === k.id).length;
@@ -674,13 +773,13 @@ export const Orders: React.FC = () => {
                 type="button"
                 onClick={() => { setKind(k.id); setLimit(8); }}
                 aria-pressed={active}
-                className={`relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-2.5 text-[10px] font-semibold transition-colors duration-300 sm:flex-row sm:gap-2 sm:py-3 sm:text-sm ${
-                  active ? 'text-white dark:text-zinc-900' : 'text-zinc-500 dark:text-zinc-400'
+                className={`flex shrink-0 items-center gap-2 rounded-2xl px-3.5 py-2.5 text-xs font-semibold transition-colors duration-300 sm:text-sm ${
+                  active ? 'bg-brand text-white shadow-lg shadow-brand/25' : 'text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/[0.05]'
                 }`}
               >
                 <Icon className="h-4 w-4" />
-                <span className="truncate">{k.label}</span>
-                <span className="hidden text-[10px] opacity-60 sm:inline">{count}</span>
+                <span>{k.label}</span>
+                <span className={`rounded-full px-1.5 text-[10px] ${active ? 'bg-white/20' : 'bg-zinc-100 dark:bg-white/10'}`}>{count}</span>
               </button>
             );
           })}
@@ -696,7 +795,7 @@ export const Orders: React.FC = () => {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search order ID, service or link…"
+                placeholder="Search order ID, item or link…"
                 className="w-full rounded-2xl border border-zinc-200 bg-white py-3 pl-11 pr-10 text-sm text-zinc-900 outline-none transition-all placeholder:text-zinc-400 focus:border-brand focus:ring-4 focus:ring-brand/5 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-white dark:focus:border-brand dark:focus:ring-brand/5"
               />
               {query && (

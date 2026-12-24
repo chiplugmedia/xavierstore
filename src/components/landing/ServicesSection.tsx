@@ -4,7 +4,10 @@ import { useSiteName } from '../brand/BrandLogo';
 import { Link } from 'react-router-dom';
 import {
   ArrowUpRight,
+  AudioLines,
+  BadgeCheck,
   CalendarClock,
+  CreditCard,
   Gift,
   PhoneCall,
   PlaneTakeoff,
@@ -24,9 +27,11 @@ interface ServiceCardItem {
   to: string;
   /** listed but not on sale yet */
   soon?: boolean;
+  /** can be bought without an account (email + card): `to` opens that checkout */
+  guest?: boolean;
 }
 
-// 8 cards: the first is wide, so they fill 3 full rows on desktop
+// 10 cards: the first and last are wide, so they fill 4 full rows on desktop (6 on phones)
 const SERVICES: ServiceCardItem[] = [
   {
     title: 'Boosting',
@@ -38,11 +43,12 @@ const SERVICES: ServiceCardItem[] = [
   },
   {
     title: 'Buy Social Media Account',
-    description: 'Verified, ready-to-use social media accounts and logs, delivered right after payment.',
+    description: 'Verified, ready-to-use social media accounts and logs, delivered right after payment. Buy with just your email and a card.',
     tag: 'PVA Ready',
     iconBg: 'bg-[#10B981] text-white',
     icon: ShoppingBag,
     to: '/services/accounts',
+    guest: true,
   },
   {
     title: 'Pay Bills',
@@ -70,11 +76,12 @@ const SERVICES: ServiceCardItem[] = [
   },
   {
     title: 'eSIM',
-    description: 'Mobile data on a digital SIM: no physical card, installed in minutes with a QR code.',
+    description: 'A line or mobile data on a digital SIM: no physical card, installed in minutes with a QR code.',
     tag: 'Digital SIM',
     iconBg: 'bg-[#0EA5E9] text-white',
     icon: QrCode,
     to: '/services/esim',
+    guest: true,
   },
   {
     title: 'Sending of Gifts',
@@ -86,11 +93,28 @@ const SERVICES: ServiceCardItem[] = [
   },
   {
     title: 'Flight Tickets',
-    description: 'Book local and international flights and pay straight from your wallet.',
+    description: 'Book local and international flights. Your ticket arrives in your email as a PDF.',
     tag: 'New',
     iconBg: 'bg-[#7C3AED] text-white',
     icon: PlaneTakeoff,
     to: '/services/flights',
+    guest: true,
+  },
+  {
+    title: 'Account Verification',
+    description: 'Get your social media profile verified with a ready-made verification package.',
+    tag: 'Blue tick',
+    iconBg: 'bg-[#1E40AF] text-white',
+    icon: BadgeCheck,
+    to: '/services/verification',
+  },
+  {
+    title: 'Voice Notes',
+    description: 'Turn text into natural-sounding voice notes in seconds, or a recording back into text. Pay per note from your wallet.',
+    tag: 'AI Voice',
+    iconBg: 'bg-[#0F766E] text-white',
+    icon: AudioLines,
+    to: '/services/voice',
   },
 ];
 
@@ -131,6 +155,7 @@ const ServiceCard: React.FC<{
         >
           {item.tag}
         </span>
+       
         <h3 className="mb-1.5 text-[15px] font-bold leading-snug text-[#09090B] dark:text-white sm:mb-2 sm:text-lg">{item.title}</h3>
         <p className="text-xs leading-relaxed text-[#52525B] dark:text-[#A1A1AA] sm:text-sm">{item.description}</p>
       </div>
@@ -179,15 +204,15 @@ export const ServicesSection: React.FC = () => {
           One account. <span className="text-silver-shimmer">Every tool you need.</span>
         </h2>
         <p className="text-sm sm:text-base text-[#52525B] dark:text-[#A1A1AA] leading-relaxed">
-          From boosting and social media accounts to numbers, bills, eSIM and more — {site} brings it all
-          together.
+          From boosting and social media accounts to numbers, bills, eSIM, flights and more, {site} brings it all
+          together. eSIM, social media accounts and flight tickets can be bought with just your email and a card.
         </p>
       </div>
 
       {/* Bento grid — same layout on phone and desktop: first card wide, then 2 (phone) / 3 (desktop) per row */}
       <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
         {SERVICES.map((item, idx) => (
-          <ServiceCard key={item.title} item={item} index={idx} inView={inView} wide={idx === 0} />
+          <ServiceCard key={item.title} item={item} index={idx} inView={inView} wide={idx === 0 || idx === SERVICES.length - 1} />
         ))}
       </div>
     </section>

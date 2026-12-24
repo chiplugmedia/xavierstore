@@ -313,6 +313,18 @@ export const adminManualDepositService = {
 
 // 6b. SHOP — numbers, accounts, boost (CodedFone catalog, paid from wallet)
 // 6b. BUY NUMBER — 5sim.net activation numbers, paid from the wallet
+/** Guest checkout (no account): eSIM, flights and social media accounts, email only, paid by card */
+export const guestService = {
+  catalog: (service: 'esim' | 'flight' | 'gift') => api.get('/guest/catalog', { params: { service } }),
+  /** public verification packages (shown on the Services page) */
+  verificationPackages: () => api.get('/public/verification'),
+  checkout: (data: Record<string, any>) => api.post('/guest/checkout', data, { timeout: 60000 }),
+  order: (ref: string, token: string) => api.get(`/guest/orders/${encodeURIComponent(ref)}`, { params: { t: token }, timeout: 60000 }),
+};
+export const adminGuestOrdersService = {
+  get: (params?: { status?: string; search?: string; page?: number }) => api.get('/admin/guest-orders', { params }),
+  markRefunded: (id: number, note?: string) => api.post('/admin/guest-orders', { action: 'refunded', id, note }),
+};
 export const numberService = {
   buy: (service: string, country: number) => api.post('/numbers/orders', { service, country }, { timeout: 60000 }),
   orders: () => api.get('/numbers/orders'),

@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { SessionTimeoutProvider } from './context/SessionTimeoutContext';
@@ -42,7 +42,14 @@ import { PayBills } from './pages/dashboard/PayBills';
 import { AdminGlobalgle } from './pages/admin/AdminGlobalgle';
 import { Gifts } from './pages/dashboard/GiftsFlights';
 import { EsimStore } from './pages/dashboard/ProductStore';
+import { GuestOrder } from './pages/public/GuestOrder';
+import { AdminGuestOrders } from './pages/admin/AdminGuestOrders';
 import { FlightBooking } from './pages/dashboard/FlightBooking';
+
+const ShopEsimRedirect: React.FC = () => {
+  const { id } = useParams();
+  return <Navigate to={`/services/esim/${id ?? ''}`} replace />;
+};
 import { AdminGiftsFlights } from './pages/admin/AdminGiftsFlights';
 import { Verification } from './pages/dashboard/Verification';
 import { AdminVerification } from './pages/admin/AdminVerification';
@@ -118,6 +125,13 @@ export const App: React.FC = () => {
               <Route path="/api-docs" element={<Navigate to="/" replace />} />
               <Route path="/services" element={<Services />} />
               <Route path="/services/:kind" element={<Services />} />
+              {/* eSIM product page (guest checkout); signed-in users are sent to the dashboard */}
+              <Route path="/services/:kind/:id" element={<Services />} />
+              {/* old guest-checkout links */}
+              <Route path="/shop/esim" element={<Navigate to="/services/esim" replace />} />
+              <Route path="/shop/esim/:id" element={<ShopEsimRedirect />} />
+              <Route path="/shop/flights" element={<Navigate to="/services/flights" replace />} />
+              <Route path="/guest/order/:ref" element={<GuestOrder />} />
               <Route path="/explore" element={<Navigate to="/" replace />} />
               <Route path="/explores" element={<Navigate to="/" replace />} />
               <Route path="/terms" element={<Terms />} />
@@ -206,6 +220,7 @@ export const App: React.FC = () => {
               <Route path="buy-accounts" element={<BuyAccounts />} />
               <Route path="numbers" element={<AdminNumbers />} />
               <Route path="globalgle" element={<AdminGlobalgle />} />
+              <Route path="guest-orders" element={<AdminGuestOrders />} />
               <Route path="gifts-flights" element={<Navigate to="/admin/gifts-flights/gifts" replace />} />
               <Route path="gifts-flights/:tab" element={<AdminGiftsFlights />} />
               <Route path="verification" element={<AdminVerification />} />

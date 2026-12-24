@@ -520,7 +520,10 @@ const OrderRow: React.FC<{ kind: Kind; o: any; onChanged: (m: Msg) => void }> = 
   const done = o.status === 'completed' || o.status === 'cancelled';
 
   const act = async (status: string) => {
-    if (status === 'cancelled' && !window.confirm(`Cancel ${o.ref} and return ${naira(o.charge)} to ${o.username}’s wallet?`)) return;
+    const ask = o.guest
+      ? `Cancel ${o.ref}? This is a guest order paid by card (${o.userEmail}): refund ${naira(o.charge)} in the Bachs dashboard, then mark it refunded in Guest Orders.`
+      : `Cancel ${o.ref} and return ${naira(o.charge)} to ${o.username}’s wallet?`;
+    if (status === 'cancelled' && !window.confirm(ask)) return;
     setBusy(status);
     try {
       const r = await adminCatalogService.updateOrder(kind, o.id, status, note);
@@ -562,7 +565,7 @@ const OrderRow: React.FC<{ kind: Kind; o: any; onChanged: (m: Msg) => void }> = 
             {o.quantity > 1 ? ` × ${o.quantity}` : ''}
           </span>
           <span className="block truncate text-xs text-zinc-500">
-            {o.ref} · {o.username} · {naira(o.charge)} · {when(o.createdAt)}
+            {o.ref} · {o.guest ? `Guest · ${o.userEmail}` : o.username} · {naira(o.charge)} · {when(o.createdAt)}
           </span>
         </span>
         <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${s.cls}`}>{s.label}</span>

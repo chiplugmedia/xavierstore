@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ServiceLink } from '../../components/common/ServiceLink';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, ChevronDown } from 'lucide-react';
+import { Menu, X, ChevronDown, ArrowRight, LayoutDashboard } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { SERVICE_PAGES } from '../../pages/public/Services';
 import { BrandLogo, useSiteName } from '../brand/BrandLogo';
@@ -26,6 +26,14 @@ export const Navbar: React.FC = () => {
   const [servicesOpen, setServicesOpen] = useState(false); // desktop dropdown
   const [mobileServicesOpen, setMobileServicesOpen] = useState(onServices);
   const servicesRef = useRef<HTMLLIElement>(null);
+  // the glass bar gets a little more solid once the page scrolls under it
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // close menus whenever the page changes
   useEffect(() => {
@@ -77,16 +85,57 @@ export const Navbar: React.FC = () => {
 
   const isServiceActive = (to: string, kind: string) => location.pathname === to || (kind === 'boost' && location.pathname === '/services');
 
+  // links sit in a recessed track; the active one is a raised white "key"
   const linkCls = (active: boolean) =>
-    `px-3 py-1.5 rounded-lg transition-colors duration-200 ${
-      active ? 'bg-brand/10 dark:bg-brand/15 text-brand dark:text-brand' : 'text-[#52525B] dark:text-[#A1A1AA] hover:text-brand dark:hover:text-brand'
+    `relative px-3.5 py-1.5 rounded-full transition-all duration-200 ${
+      active
+        ? 'bg-white text-brand shadow-sm shadow-brand/20 ring-1 ring-black/5 dark:bg-white/15 dark:text-white dark:ring-white/10'
+        : 'text-[#52525B] dark:text-[#A1A1AA] hover:text-[#09090B] dark:hover:text-white'
     }`;
 
+  const glass =
+    'border border-white/70 dark:border-white/10 backdrop-blur-2xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_10px_40px_-12px_rgba(37,99,235,0.28)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_10px_40px_-12px_rgba(0,0,0,0.6)]';
+
+  const ServiceTile: React.FC<{ p: (typeof SERVICE_PAGES)[number]; compact?: boolean }> = ({ p, compact }) => {
+    const Icon = p.icon;
+    const active = isServiceActive(p.to, p.kind);
+    return (
+      <ServiceLink
+        to={p.to}
+        role="menuitem"
+        className={`group flex items-center gap-3 rounded-2xl ${compact ? 'p-2' : 'p-2.5'} transition-colors ${
+          active ? 'bg-brand/10 dark:bg-brand/20' : 'hover:bg-white/70 dark:hover:bg-white/[0.06]'
+        }`}
+      >
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-700 text-white shadow-md shadow-brand/25 transition-transform group-hover:scale-105">
+          <Icon className="h-4 w-4" />
+        </span>
+        <span className="min-w-0">
+          <span className="flex items-center gap-1.5 text-[13px] font-bold text-[#09090B] dark:text-white">
+            <span className="truncate">{p.label}</span>
+            {p.soon && <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-600 dark:text-amber-400">Soon</span>}
+          </span>
+          <span className="flex items-center gap-1.5 truncate text-[11px] font-medium text-[#71717A]">
+            {p.guest && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />}
+            <span className="truncate">{p.guest ? 'No account needed' : p.desc}</span>
+          </span>
+        </span>
+      </ServiceLink>
+    );
+  };
+
   return (
-    <header className="fixed top-3 inset-x-0 z-50 px-3 sm:px-4 lg:px-6">
-      <div className="max-w-[1140px] mx-auto bg-white/90 dark:bg-[#141417]/85 border border-brand/20 dark:border-brand/30 rounded-xl shadow-lg shadow-brand/10 dark:shadow-black/40 transition-colors duration-300">
-        <nav className="h-12 sm:h-[52px] px-3.5 sm:px-5 flex items-center justify-between gap-3">
-          {/* Left: Wordmark Logo */}
+    <header className={`fixed inset-x-0 z-50 px-3 sm:px-4 lg:px-6 transition-[top] duration-300 ${scrolled ? 'top-2' : 'top-3 sm:top-4'}`}>
+      <div
+        className={`relative max-w-[1140px] mx-auto rounded-2xl transition-colors duration-300 ${glass} ${
+          scrolled ? 'bg-white/70 dark:bg-[#0B0B0F]/70' : 'bg-white/45 dark:bg-[#0B0B0F]/45'
+        }`}
+      >
+        {/* thin brand light along the bottom edge */}
+        <span aria-hidden className="pointer-events-none absolute inset-x-8 -bottom-px h-px bg-gradient-to-r from-transparent via-brand/70 to-transparent" />
+
+        <nav className="h-14 px-3 sm:px-4 flex items-center justify-between gap-3">
+          {/* Left: logo */}
           <Link
             to="/"
             onClick={(e) => handleNavClick(e, 'top')}
@@ -96,8 +145,8 @@ export const Navbar: React.FC = () => {
             <BrandLogo imgClassName="h-7 sm:h-8" wordmarkSize="text-lg sm:text-xl" />
           </Link>
 
-          {/* Center: Desktop Nav Links */}
-          <ul className="hidden lg:flex items-center gap-1 text-[13px] font-semibold">
+          {/* Center: links in a recessed glass track */}
+          <ul className="hidden lg:flex items-center gap-0.5 rounded-full bg-black/[0.04] p-1 text-[13px] font-semibold ring-1 ring-inset ring-black/5 dark:bg-white/[0.04] dark:ring-white/10">
             {NAV_ITEMS.map((item) =>
               item.id === 'services' ? (
                 <li key={item.id} ref={servicesRef} className="relative">
@@ -114,30 +163,25 @@ export const Navbar: React.FC = () => {
                   {servicesOpen && (
                     <div
                       role="menu"
-                      className="absolute left-1/2 top-full mt-3 w-72 -translate-x-1/2 rounded-2xl border border-brand/20 dark:border-brand/30 bg-white dark:bg-[#141417] p-2 shadow-xl shadow-black/10 dark:shadow-black/50"
+                      className={`absolute left-1/2 top-full mt-4 w-[560px] -translate-x-1/2 rounded-3xl bg-white/80 p-3 dark:bg-[#0B0B0F]/85 ${glass}`}
                     >
-                      {SERVICE_PAGES.map((p) => {
-                        const Icon = p.icon;
-                        return (
-                          <ServiceLink
-                            key={p.kind}
-                            to={p.to}
-                            role="menuitem"
-                            className={`flex items-center gap-3 rounded-xl p-2.5 transition-colors ${isServiceActive(p.to, p.kind) ? 'bg-brand/10 dark:bg-brand/15' : 'hover:bg-brand/5 dark:hover:bg-brand/10'}`}
-                          >
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand text-white dark:bg-brand dark:text-white">
-                              <Icon className="h-4 w-4" />
-                            </span>
-                            <span className="min-w-0">
-                              <span className="flex items-center gap-1.5 text-sm font-bold text-[#09090B] dark:text-white">
-                                {p.label}
-                                {p.soon && <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-600 dark:text-amber-400">Soon</span>}
-                              </span>
-                              <span className="block truncate text-[11px] font-medium text-[#71717A]">{p.desc}</span>
-                            </span>
-                          </ServiceLink>
-                        );
-                      })}
+                      <div className="flex items-center justify-between px-2.5 pb-2 pt-1">
+                        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#71717A]">All services · {SERVICE_PAGES.length}</span>
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#71717A]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> No account needed
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1">
+                        {SERVICE_PAGES.map((p) => (
+                          <ServiceTile key={p.kind} p={p} />
+                        ))}
+                      </div>
+                      <Link
+                        to="/services"
+                        className="mt-2 flex items-center justify-between rounded-2xl bg-gradient-to-r from-brand to-brand-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-brand/25"
+                      >
+                        Browse every service <ArrowRight className="h-4 w-4" />
+                      </Link>
                     </div>
                   )}
                 </li>
@@ -146,7 +190,7 @@ export const Navbar: React.FC = () => {
                   <a
                     href={item.id === 'top' ? '/' : `#${item.id}`}
                     onClick={(e) => handleNavClick(e, item.id)}
-                    className={linkCls(!onServices && activeId === item.id)}
+                    className={`inline-flex ${linkCls(!onServices && activeId === item.id)}`}
                   >
                     {item.label}
                   </a>
@@ -155,31 +199,33 @@ export const Navbar: React.FC = () => {
             )}
           </ul>
 
-          {/* Right: Theme Toggle + Login + Get Started + Mobile Hamburger */}
+          {/* Right: theme, account buttons, phone menu */}
           <div className="flex items-center gap-2 shrink-0">
             <ThemeToggle />
 
             {isAuthenticated ? (
               <Link
                 to={dashboardPath}
-                className="hidden sm:inline-flex items-center justify-center h-8 px-3.5 rounded-lg bg-brand text-white hover:bg-brand-600 text-xs font-semibold shadow-sm shadow-brand/30 transition-colors"
+                className="hidden sm:inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-gradient-to-r from-brand to-brand-600 text-white text-xs font-bold shadow-md shadow-brand/30 transition-transform active:scale-95"
               >
-                Dashboard
+                <LayoutDashboard className="h-3.5 w-3.5" /> Dashboard
               </Link>
             ) : (
               <>
                 <Link
                   to="/login"
-                  className="hidden sm:inline-flex items-center justify-center h-8 px-3.5 rounded-lg border border-brand bg-transparent text-xs font-semibold text-brand hover:bg-brand/10 transition-colors"
+                  className="hidden sm:inline-flex items-center justify-center h-9 px-4 rounded-full text-xs font-bold text-[#09090B] hover:bg-black/5 dark:text-white dark:hover:bg-white/10 transition-colors"
                 >
                   Login
                 </Link>
-
                 <Link
                   to="/register"
-                  className="hidden sm:inline-flex items-center justify-center h-8 px-3.5 rounded-lg bg-brand text-white hover:bg-brand-600 text-xs font-semibold shadow-sm shadow-brand/30 transition-colors"
+                  className="group hidden sm:inline-flex items-center gap-1.5 h-9 pl-4 pr-1.5 rounded-full bg-gradient-to-r from-brand to-brand-600 text-white text-xs font-bold shadow-md shadow-brand/30 transition-transform active:scale-95"
                 >
                   Get Started
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/20 transition-transform group-hover:translate-x-0.5">
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
                 </Link>
               </>
             )}
@@ -189,16 +235,16 @@ export const Navbar: React.FC = () => {
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
-              className="lg:hidden inline-flex items-center justify-center h-8 w-8 rounded-lg border border-brand/40 bg-transparent text-brand hover:bg-brand/10 transition-colors cursor-pointer"
+              className="lg:hidden inline-flex items-center justify-center h-9 w-9 rounded-full bg-black/[0.04] ring-1 ring-inset ring-black/10 text-[#09090B] dark:bg-white/[0.06] dark:ring-white/15 dark:text-white transition-colors cursor-pointer"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </div>
         </nav>
 
-        {/* Mobile Responsive Menu */}
+        {/* Phone menu */}
         {mobileMenuOpen && (
-          <div className="lg:hidden px-4 pb-4 pt-2 border-t border-brand/15 dark:border-brand/20 space-y-1.5">
+          <div className="lg:hidden max-h-[calc(100dvh-6rem)] overflow-y-auto px-3 pb-3 pt-2 border-t border-black/5 dark:border-white/10 space-y-1">
             {NAV_ITEMS.map((item) =>
               item.id === 'services' ? (
                 <div key={item.id}>
@@ -206,32 +252,18 @@ export const Navbar: React.FC = () => {
                     type="button"
                     onClick={() => setMobileServicesOpen((v) => !v)}
                     aria-expanded={mobileServicesOpen}
-                    className={`flex w-full items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                      onServices ? 'bg-brand/10 dark:bg-brand/15 text-brand dark:text-brand' : 'text-[#52525B] dark:text-[#A1A1AA] hover:text-brand dark:hover:text-brand'
+                    className={`flex w-full items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition-colors ${
+                      onServices ? 'bg-white/80 text-brand shadow-sm dark:bg-white/10 dark:text-white' : 'text-[#52525B] dark:text-[#A1A1AA]'
                     }`}
                   >
                     {item.label}
                     <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${mobileServicesOpen ? 'rotate-180' : ''}`} />
                   </button>
                   {mobileServicesOpen && (
-                    <div className="mt-1 space-y-1 pl-3">
-                      {SERVICE_PAGES.map((p) => {
-                        const Icon = p.icon;
-                        return (
-                          <ServiceLink
-                            key={p.kind}
-                            to={p.to}
-                            className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold ${
-                              isServiceActive(p.to, p.kind)
-                                ? 'bg-brand/10 dark:bg-brand/15 text-brand dark:text-brand'
-                                : 'text-[#52525B] dark:text-[#A1A1AA]'
-                            }`}
-                          >
-                            <Icon className="h-4 w-4" /> {p.label}
-                            {p.soon && <span className="ml-auto rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-600 dark:text-amber-400">Soon</span>}
-                          </ServiceLink>
-                        );
-                      })}
+                    <div className="mt-1 grid gap-1 sm:grid-cols-2">
+                      {SERVICE_PAGES.map((p) => (
+                        <ServiceTile key={p.kind} p={p} compact />
+                      ))}
                     </div>
                   )}
                 </div>
@@ -240,10 +272,8 @@ export const Navbar: React.FC = () => {
                   key={item.id}
                   href={item.id === 'top' ? '/' : `#${item.id}`}
                   onClick={(e) => handleNavClick(e, item.id)}
-                  className={`block px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                    !onServices && activeId === item.id
-                      ? 'bg-brand/10 dark:bg-brand/15 text-brand dark:text-brand'
-                      : 'text-[#52525B] dark:text-[#A1A1AA]'
+                  className={`block px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition-colors ${
+                    !onServices && activeId === item.id ? 'bg-white/80 text-brand shadow-sm dark:bg-white/10 dark:text-white' : 'text-[#52525B] dark:text-[#A1A1AA]'
                   }`}
                 >
                   {item.label}
@@ -256,7 +286,7 @@ export const Navbar: React.FC = () => {
                 <Link
                   to={dashboardPath}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex-1 text-center py-2.5 rounded-xl bg-brand text-white hover:bg-brand-600 text-sm font-semibold"
+                  className="flex-1 text-center py-2.5 rounded-full bg-gradient-to-r from-brand to-brand-600 text-white text-sm font-bold shadow-md shadow-brand/30"
                 >
                   Dashboard
                 </Link>
@@ -265,14 +295,14 @@ export const Navbar: React.FC = () => {
                   <Link
                     to="/login"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex-1 text-center py-2.5 rounded-xl border border-brand text-sm font-semibold text-brand"
+                    className="flex-1 text-center py-2.5 rounded-full bg-white/80 ring-1 ring-black/10 text-sm font-bold text-[#09090B] dark:bg-white/10 dark:ring-white/15 dark:text-white"
                   >
                     Login
                   </Link>
                   <Link
                     to="/register"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex-1 text-center py-2.5 rounded-xl bg-brand text-white hover:bg-brand-600 text-sm font-semibold"
+                    className="flex-1 text-center py-2.5 rounded-full bg-gradient-to-r from-brand to-brand-600 text-white text-sm font-bold shadow-md shadow-brand/30"
                   >
                     Get Started
                   </Link>

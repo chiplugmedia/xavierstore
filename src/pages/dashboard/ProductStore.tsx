@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AlertCircle, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Cpu, Loader2, Mail, Minus, Plus, PlaneTakeoff, Share2, ShieldCheck, Smartphone, Wallet, Zap } from 'lucide-react';
-import { catalogService, dashboardService, photoUrl } from '../../services/api';
+import { catalogService, dashboardService, guestService, photoUrl } from '../../services/api';
 import { useSiteName } from '../../components/brand/BrandLogo';
 
 /**
@@ -111,7 +111,15 @@ const inputMode = (t: Field['type']) => (t === 'number' ? 'numeric' : t === 'tel
 
 /* ------------------------------ product page ------------------------------ */
 
-const ProductView: React.FC<{ kind: StoreKind; p: Product; balance: number | null; onBought: (text: string) => void }> = ({ kind, p, balance, onBought }) => {
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const ProductView: React.FC<{ kind: StoreKind; p: Product; balance: number | null; onBought: (text: string) => void; guest?: boolean }> = ({
+  kind,
+  p,
+  balance,
+  onBought,
+  guest = false,
+}) => {
   const site = useSiteName();
   const C = STORES[kind];
   const Icon = C.icon;
@@ -120,23 +128,37 @@ const ProductView: React.FC<{ kind: StoreKind; p: Product; balance: number | nul
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [shared, setShared] = useState(false);
+  const [email, setEmail] = useState('');
 
   const total = p.price * qty;
-  const short = balance !== null && balance + 1e-9 < total;
-  const missing = p.fields.some((f) => f.required && !(values[f.label] || '').trim());
+  const short = !guest && balance !== null && balance + 1e-9 < total;
+  const missing = p.fields.some((f) => f.required && !(values[f.label] || '').trim()) || (guest && !EMAIL_RE.test(email.trim()));
+  // guests: the email they give is also used for the product's own Email field when that is still empty
+  const emailField = p.fields.find((f) => f.type === 'email');
+  const setGuestEmail = (v: string) => {
+    if (emailField && (values[emailField.label] || '') === email) setValues((cur) => ({ ...cur, [emailField.label]: v }));
+    setEmail(v);
+  };
 
   const buy = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setMsg(null);
     try {
+      if (guest) {
+        // no account: pay by card on the secure payment page, then come back to the order page
+        const r = await guestService.checkout({ service: kind === 'esim' ? 'esim' : 'flight', email: email.trim(), itemId: p.id, quantity: qty, details: { values } });
+        const url = r.data?.checkoutUrl;
+        if (!url) throw new Error('The payment page could not be opened. Please try again.');
+        window.location.href = url;
+        return;
+      }
       const r = await catalogService.order(kind, { itemId: p.id, quantity: qty, details: { values } });
       onBought(r.data?.message || 'Order placed.');
     } catch (err) {
       setMsg({ tone: 'err', text: errText(err, 'Could not place the order.') });
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
 
   const share = async () => {
@@ -192,6 +214,25 @@ const ProductView: React.FC<{ kind: StoreKind; p: Product; balance: number | nul
           Sold by <span className="font-semibold text-brand underline underline-offset-2">{site}</span>
         </p>
         {p.description && <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-300">{p.description}</p>}
+
+        {guest && (
+          <label className="mt-5 block">
+            <span className="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200">
+              Your email <span className="text-rose-500">*</span>
+            </span>
+            <input
+              className={fieldCls}
+              type="email"
+              inputMode="email"
+              required
+              maxLength={160}
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setGuestEmail(e.target.value)}
+            />
+            <span className="mt-1 block text-[11px] text-zinc-500">No account needed. Your order link and your eSIM are sent to this email.</span>
+          </label>
+        )}
 
         {p.fields.length > 0 && (
           <div className="mt-5 space-y-4">
@@ -252,12 +293,22 @@ const ProductView: React.FC<{ kind: StoreKind; p: Product; balance: number | nul
             disabled={busy || short || missing}
             className="flex items-center justify-center gap-2 rounded-2xl bg-brand py-4 text-sm font-semibold text-white shadow-lg shadow-brand/25 transition hover:bg-brand-600 active:scale-[0.98] disabled:bg-zinc-400 disabled:shadow-none dark:disabled:bg-zinc-700"
           >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Buy now <ArrowRight className="h-4 w-4" />
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {guest ? `Pay ${naira(total)}` : 'Buy now'} <ArrowRight className="h-4 w-4" />
           </button>
           <button type="button" onClick={share} className="flex items-center justify-center gap-2 rounded-2xl border border-brand/30 bg-white py-4 text-sm font-semibold text-brand active:scale-[0.98] dark:border-brand/40 dark:bg-transparent dark:text-brand-300">
             <Share2 className="h-4 w-4" /> {shared ? 'Link copied' : 'Share'}
           </button>
         </div>
+
+        {guest && (
+          <p className="mt-3 text-center text-xs text-zinc-500 dark:text-zinc-400">
+            Have an account?{' '}
+            <Link to="/login" className="font-semibold text-brand underline">
+              Log in
+            </Link>{' '}
+            to pay from your wallet and see all your orders.
+          </p>
+        )}
 
         <ul className="mt-5 space-y-2.5 rounded-2xl bg-brand-50 px-5 py-4 text-[13px] text-brand-800 dark:bg-brand/10 dark:text-brand-100 [&_svg]:text-brand dark:[&_svg]:text-brand-300">
           <li className="flex items-center gap-3">
@@ -277,8 +328,10 @@ const ProductView: React.FC<{ kind: StoreKind; p: Product; balance: number | nul
 
 /* ------------------------------ page ------------------------------ */
 
-const ProductStore: React.FC<{ kind: StoreKind }> = ({ kind }) => {
+const ProductStore: React.FC<{ kind: StoreKind; guest?: boolean }> = ({ kind, guest = false }) => {
   const C = STORES[kind];
+  // guests shop on the public website (/shop/…), signed-in users in the dashboard
+  const base = guest ? `/services/${kind}` : C.base;
   const Icon = C.icon;
   const { id } = useParams();
   const navigate = useNavigate();
@@ -292,6 +345,11 @@ const ProductStore: React.FC<{ kind: StoreKind }> = ({ kind }) => {
 
   const load = useCallback(async () => {
     try {
+      if (guest) {
+        const r = await guestService.catalog(kind === 'esim' ? 'esim' : 'flight');
+        setItems(r.data?.items || []);
+        return;
+      }
       const [r, st] = await Promise.all([catalogService.get(kind), dashboardService.getStats().catch(() => null)]);
       // the API puts its fields at the top level: { success, items, orders }
       const d = r.data?.items ? r.data : r.data?.data || {};
@@ -303,7 +361,7 @@ const ProductStore: React.FC<{ kind: StoreKind }> = ({ kind }) => {
       setItems([]);
       setMsg({ tone: 'err', text: errText(e, `Could not load ${C.plural}.`) });
     }
-  }, [kind, C.plural]);
+  }, [kind, C.plural, guest]);
 
   useEffect(() => {
     load();
@@ -314,7 +372,7 @@ const ProductStore: React.FC<{ kind: StoreKind }> = ({ kind }) => {
   if (id) {
     return (
       <div className="px-4 pb-10 pt-4 sm:px-6 lg:px-8">
-        <Link to={C.base} className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-zinc-600 dark:text-zinc-300">
+        <Link to={base} className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-zinc-600 dark:text-zinc-300">
           <ChevronLeft className="h-4 w-4" /> All {C.plural}
         </Link>
         {items === null ? (
@@ -325,13 +383,14 @@ const ProductStore: React.FC<{ kind: StoreKind }> = ({ kind }) => {
           <div className={`${card} py-12 text-center text-sm text-zinc-500`}>{C.gone}</div>
         ) : (
           <ProductView
+            guest={guest}
             kind={kind}
             key={product.id}
             p={product}
             balance={balance}
             onBought={(text) => {
               setMsg({ tone: 'ok', text });
-              navigate(C.base, { state: { msg: { tone: 'ok', text } } });
+              navigate(base, { state: { msg: { tone: 'ok', text } } });
               window.scrollTo({ top: 0, behavior: 'smooth' });
               load();
             }}
@@ -352,7 +411,9 @@ const ProductStore: React.FC<{ kind: StoreKind }> = ({ kind }) => {
           </span>
           {C.title}
         </h1>
-        <p className="relative mt-2 max-w-xl text-sm text-white/85">{C.intro}</p>
+        <p className="relative mt-2 max-w-xl text-sm text-white/85">
+          {guest ? 'Pick an eSIM, enter your email and pay by card. No account needed: once our team approves it, your eSIM is sent to your email.' : C.intro}
+        </p>
       </div>
 
       <Note msg={msg} />
@@ -429,7 +490,7 @@ const ProductStore: React.FC<{ kind: StoreKind }> = ({ kind }) => {
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
             {items.map((p) => (
-              <Link key={p.id} to={`${C.base}/${p.id}`} className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-200 transition hover:-translate-y-0.5 hover:border-brand hover:shadow-lg hover:shadow-brand/10 dark:border-white/10">
+              <Link key={p.id} to={`${base}/${p.id}`} className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-200 transition hover:-translate-y-0.5 hover:border-brand hover:shadow-lg hover:shadow-brand/10 dark:border-white/10">
                 <span className="flex aspect-square items-center justify-center bg-gradient-to-br from-brand-600 via-brand to-brand-300 p-5">
                   <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl bg-white shadow-lg">
                     {p.imageUrl ? (
@@ -454,5 +515,13 @@ const ProductStore: React.FC<{ kind: StoreKind }> = ({ kind }) => {
 };
 
 export const EsimStore: React.FC = () => <ProductStore kind="esim" />;
+/** Public website: buy an eSIM without an account (email + card) */
+export const GuestEsimStore: React.FC = () => (
+  <div className="mx-auto max-w-7xl pt-20 sm:pt-24">
+    <ProductStore kind="esim" guest />
+  </div>
+);
+/** Public Services page (/services/esim): the same shop, no account needed */
+export const GuestEsimShop: React.FC = () => <ProductStore kind="esim" guest />;
 export const FlightStore: React.FC = () => <ProductStore kind="flights" />;
 export default EsimStore;

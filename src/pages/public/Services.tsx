@@ -1,76 +1,52 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ServiceLink } from '../../components/common/ServiceLink';
 import { useSupportWhatsApp, whatsappFor } from '../../utils/whatsapp';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Search, PackageX, ArrowRight, Layers, RefreshCw, Rocket, ShoppingBag, Smartphone, Receipt, QrCode, Gift, PlaneTakeoff, CheckCircle2 } from 'lucide-react';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { GuestEsimShop } from '../dashboard/ProductStore';
+import { FlightBooking } from '../dashboard/FlightBooking';
+import { Search, PackageX, ArrowRight, Layers, RefreshCw, Rocket, ShoppingBag, Smartphone, Receipt, QrCode, Gift, PlaneTakeoff, CheckCircle2, BadgeCheck, AudioLines, CreditCard, Wallet, Zap } from 'lucide-react';
+import { GiftsShowcase, VerificationShowcase } from './ServiceShowcase';
 import { shopService } from '../../services/api';
 import { PlatformIcon, SOCIAL_BRANDS, isBrand } from '../../data/socialBrands';
 import { AccountCard, stockCount, toListing, type Listing } from '../../components/accounts/AccountCard';
+import { GuestBuyModal } from '../../components/accounts/GuestBuyModal';
 import { NumbersBrowser } from './NumbersBrowser';
 import { BillsBrowser } from './BillsBrowser';
 
-export type ServiceKind = 'boost' | 'accounts' | 'numbers' | 'bills' | 'esim' | 'gifts' | 'flights';
+export type ServiceKind = 'boost' | 'accounts' | 'numbers' | 'bills' | 'esim' | 'gifts' | 'flights' | 'verification' | 'voice';
 
-/** Every service, in menu order. `soon` = listed but not on sale yet (shows a "Coming soon" page). */
-export const SERVICE_PAGES: { kind: ServiceKind; label: string; desc: string; icon: React.ElementType; to: string; soon?: boolean }[] = [
+/**
+ * Every service, in menu order. `soon` = listed but not on sale yet (shows a "Coming soon" page).
+ * `guest` = can be bought without an account (email + card); `guestTo` is where that checkout starts.
+ */
+export const SERVICE_PAGES: { kind: ServiceKind; label: string; desc: string; icon: React.ElementType; to: string; soon?: boolean; guest?: boolean; guestTo?: string }[] = [
   { kind: 'boost', label: 'Boosting', desc: 'Followers, likes & views', icon: Rocket, to: '/services/boost' },
-  { kind: 'accounts', label: 'Buy Social Media Account', desc: 'Ready-made social accounts', icon: ShoppingBag, to: '/services/accounts' },
+  { kind: 'accounts', label: 'Buy Social Media Account', desc: 'Ready-made social accounts', icon: ShoppingBag, to: '/services/accounts', guest: true, guestTo: '/services/accounts' },
   { kind: 'numbers', label: 'Buy Numbers', desc: 'Virtual numbers for OTP', icon: Smartphone, to: '/services/numbers' },
   { kind: 'bills', label: 'Pay Bills', desc: 'Airtime, data, power, TV & betting', icon: Receipt, to: '/services/bills' },
-  { kind: 'esim', label: 'eSIM', desc: 'Digital SIM data plans', icon: QrCode, to: '/services/esim' },
+  { kind: 'esim', label: 'eSIM', desc: 'Digital SIM data plans', icon: QrCode, to: '/services/esim', guest: true, guestTo: '/services/esim' },
   { kind: 'gifts', label: 'Sending of Gifts', desc: 'Send gifts to friends & family', icon: Gift, to: '/services/gifts' },
-  { kind: 'flights', label: 'Flight Tickets', desc: 'Local & international flights', icon: PlaneTakeoff, to: '/services/flights' },
+  { kind: 'flights', label: 'Flight Tickets', desc: 'Local & international flights', icon: PlaneTakeoff, to: '/services/flights', guest: true, guestTo: '/services/flights' },
+  { kind: 'verification', label: 'Account Verification', desc: 'Blue-tick verification packages', icon: BadgeCheck, to: '/services/verification' },
+  { kind: 'voice', label: 'Voice Notes', desc: 'Text to voice & voice to text', icon: AudioLines, to: '/services/voice' },
 ];
 
 
 const COPY: Record<ServiceKind, { title: string; sub: string; order: string; search: string }> = {
   boost: { title: 'Boosting', sub: 'Followers, likes, views and more — live prices in Naira, per 1,000.', order: '/dashboard/boost', search: 'Search services, IDs or categories…' },
-  accounts: { title: 'Buy Social Media Account', sub: 'Ready-made social media accounts, delivered instantly after payment.', order: '/dashboard/buy-account', search: 'Search accounts, IDs or categories…' },
+  accounts: { title: 'Buy Social Media Account', sub: 'Ready-made social media accounts, delivered instantly after payment. No account needed: pay by card with just your email.', order: '/dashboard/buy-account', search: 'Search accounts, IDs or categories…' },
   numbers: { title: 'Buy Numbers', sub: 'Virtual numbers to receive SMS codes — lowest price per service.', order: '/dashboard/buy-number', search: 'Search apps and services…' },
   bills: { title: 'Pay Bills', sub: 'Airtime, data, electricity, cable TV, WAEC PINs and betting top-ups — live prices in Naira.', order: '/dashboard/pay-bills', search: 'Search…' },
-  esim: { title: 'eSIM', sub: 'Get mobile data on a digital SIM: no physical card, set up in minutes with a QR code.', order: '/dashboard/esim', search: '' },
+  esim: { title: 'eSIM', sub: 'Get a line or mobile data on a digital SIM: pay from your wallet, or by card without an account.', order: '/dashboard/esim', search: '' },
   gifts: { title: 'Sending of Gifts', sub: 'Send gifts to friends and family, paid straight from your naira wallet.', order: '/dashboard/gifts', search: '' },
-  flights: { title: 'Flight Tickets', sub: 'Book local and international flights and pay straight from your naira wallet.', order: '/dashboard/flights', search: '' },
-};
-
-/* ---------- eSIM: what it is + order from the dashboard (plans need a login) ---------- */
-const EsimInfo: React.FC = () => {
-  const wa = !!whatsappFor(useSupportWhatsApp(), '/dashboard/esim');
-  return (
-  <div className="grid gap-6 rounded-3xl border border-black/10 p-6 sm:p-10 dark:border-white/10 md:grid-cols-[1.2fr_1fr] md:items-center">
-    <div>
-      <h2 className="text-xl font-extrabold sm:text-2xl">Stay connected without a SIM card</h2>
-      <ul className="mt-5 space-y-3 text-sm text-[#52525B] dark:text-[#A1A1AA]">
-        {[
-          'Choose an eSIM and pay from your wallet',
-          'Fill in the details it needs, like your email and IMEI',
-          'Our team approves it and sends your eSIM to your email',
-          'Track your order in your dashboard, with a refund if we can’t deliver',
-        ].map((t) => (
-          <li key={t} className="flex gap-2.5">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand" /> {t}
-          </li>
-        ))}
-      </ul>
-      <ServiceLink
-        to="/dashboard/esim"
-        className="mt-7 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition-transform active:scale-95"
-      >
-        See eSIMs <ArrowRight className="h-4 w-4" />
-      </ServiceLink>
-      {wa ? <p className="mt-2 text-xs text-[#71717A]">Opens a WhatsApp chat with our team.</p> : <p className="mt-2 text-xs text-[#71717A]">You’ll be asked to log in or create a free account.</p>}
-    </div>
-    <div className="flex justify-center">
-      <span className="flex h-40 w-40 items-center justify-center rounded-[2rem] bg-brand/10 text-brand sm:h-48 sm:w-48">
-        <QrCode className="h-20 w-20 sm:h-24 sm:w-24" />
-      </span>
-    </div>
-  </div>
-  );
+  flights: { title: 'Flight Tickets', sub: 'Book local and international flights: pay from your wallet, or by card without an account.', order: '/dashboard/flights', search: '' },
+  verification: { title: 'Account Verification', sub: 'Get your social media profile verified with a ready-made verification package.', order: '/dashboard/verification', search: '' },
+  voice: { title: 'Voice Notes', sub: 'Turn text into natural-sounding voice notes, or voice recordings into text.', order: '/dashboard/voice-notes', search: '' },
 };
 
 /* ---------- Gifts / flights: what you get + order from the dashboard (needs a login) ---------- */
-const INFO: Record<'gifts' | 'flights', { title: string; points: string[]; cta: string; to: string; icon: React.ElementType }> = {
+const INFO: Record<'gifts' | 'flights' | 'verification' | 'voice', { title: string; points: string[]; cta: string; to: string; icon: React.ElementType }> = {
   gifts: {
     title: 'Make someone’s day, wherever they are',
     points: [
@@ -87,17 +63,41 @@ const INFO: Record<'gifts' | 'flights', { title: string; points: string[]; cta: 
     title: 'Book your next trip from your wallet',
     points: [
       'Local and international flights with clear prices',
-      'Fill in the passenger details and pay from your wallet: no card needed',
+      'Fill in the passenger details, then pay from your wallet or by card without an account',
       'Once approved, your ticket is emailed to you as a PDF',
       'Track the booking in your dashboard, with a full refund if we can’t book it',
     ],
-    cta: 'See flights',
+    cta: 'Book with my account',
     to: '/dashboard/flights',
     icon: PlaneTakeoff,
   },
+  verification: {
+    title: 'Get the badge your profile deserves',
+    points: [
+      'Choose a verification package for your platform',
+      'Enter your profile details and pay from your wallet',
+      'We submit the application and keep you updated in your dashboard',
+      'Refunded if the application is rejected',
+    ],
+    cta: 'Get verified',
+    to: '/dashboard/verification',
+    icon: BadgeCheck,
+  },
+  voice: {
+    title: 'Voice notes in seconds',
+    points: [
+      'Type a message and pick a voice: download it as a voice note',
+      'Or upload a recording and get the text back',
+      'Pay per note from your wallet: no subscription',
+      'Every note is saved in your dashboard',
+    ],
+    cta: 'Create a voice note',
+    to: '/dashboard/voice-notes',
+    icon: AudioLines,
+  },
 };
 
-const ServiceInfo: React.FC<{ kind: 'gifts' | 'flights' }> = ({ kind }) => {
+const ServiceInfo: React.FC<{ kind: 'gifts' | 'flights' | 'verification' | 'voice' }> = ({ kind }) => {
   const c = INFO[kind];
   const wa = !!whatsappFor(useSupportWhatsApp(), c.to);
   const Icon = c.icon;
@@ -112,13 +112,29 @@ const ServiceInfo: React.FC<{ kind: 'gifts' | 'flights' }> = ({ kind }) => {
             </li>
           ))}
         </ul>
-        <ServiceLink
-          to={c.to}
-          className="mt-7 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition-transform active:scale-95"
-        >
-          {c.cta} <ArrowRight className="h-4 w-4" />
-        </ServiceLink>
-        {wa ? <p className="mt-2 text-xs text-[#71717A]">Opens a WhatsApp chat with our team.</p> : <p className="mt-2 text-xs text-[#71717A]">You’ll be asked to log in or create a free account.</p>}
+        <div className="flex flex-wrap gap-3">
+          <ServiceLink
+            to={c.to}
+            className="mt-7 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition-transform active:scale-95"
+          >
+            {c.cta} <ArrowRight className="h-4 w-4" />
+          </ServiceLink>
+          {kind === 'flights' && (
+            <Link
+              to="/services/flights"
+              className="mt-7 inline-flex items-center gap-2 rounded-xl border border-brand/30 px-5 py-3 text-sm font-bold text-brand transition-transform active:scale-95 dark:text-brand-300"
+            >
+            <ArrowRight className="h-4 w-4" />
+            </Link>
+          )}
+        </div>
+        {wa ? (
+          <p className="mt-2 text-xs text-[#71717A]">Opens a WhatsApp chat with our team.</p>
+        ) : (
+          <p className="mt-2 text-xs text-[#71717A]">
+            {kind === 'flights' ? '“See flights” asks you to log in. To book without an account, you only need an email and a card.' : 'You’ll be asked to log in or create a free account.'}
+          </p>
+        )}
       </div>
       <div className="flex justify-center">
         <span className="flex h-40 w-40 items-center justify-center rounded-[2rem] bg-brand/10 text-brand sm:h-48 sm:w-48">
@@ -182,13 +198,16 @@ const toRows = (kind: ServiceKind, items: any[]): Row[] => {
 };
 
 export const Services: React.FC = () => {
-  const params = useParams<{ kind?: string }>();
+  const params = useParams<{ kind?: string; id?: string }>();
   // ?q=… comes from the home page search bar
   const [searchParams] = useSearchParams();
   const urlQuery = searchParams.get('q') || '';
   const kind: ServiceKind = (SERVICE_PAGES.some((p) => p.kind === params.kind) ? params.kind : 'boost') as ServiceKind;
   const copy = COPY[kind];
   const page = SERVICE_PAGES.find((p) => p.kind === kind)!;
+  // eSIM and flights: visitors shop right here (email + card), signed-in users go to their dashboard
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const shopKind = kind === 'esim' || kind === 'flights';
 
   const [rows, setRows] = useState<Row[] | null>(null);
   const [listings, setListings] = useState<Map<string, Listing>>(new Map());
@@ -196,6 +215,8 @@ export const Services: React.FC = () => {
   const [platform, setPlatform] = useState<string>('all');
   const [query, setQuery] = useState(urlQuery);
   const [shown, setShown] = useState(PAGE);
+  // Buy Social Media Account: buy without an account (email + card)
+  const [guestBuy, setGuestBuy] = useState<Listing | null>(null);
 
   const load = useCallback(() => {
     setRows(null);
@@ -259,49 +280,124 @@ export const Services: React.FC = () => {
   const layout = kind === 'boost' || kind === 'accounts' || kind === 'numbers' ? LAYOUT[kind] : null;
   const PageIcon = page.icon;
 
+  if (shopKind && isAuthenticated) return <Navigate to={kind === 'esim' ? `/dashboard/esim${params.id ? `/${params.id}` : ''}` : '/dashboard/flights'} replace />;
+
+  const pos = SERVICE_PAGES.findIndex((p) => p.kind === kind) + 1;
+  const two = (n: number) => String(n).padStart(2, '0');
+
   return (
-    <div className="mx-auto max-w-[1180px] px-4 pb-20 pt-24 sm:px-6 sm:pt-28">
-      {/* Service switcher */}
-      <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
-        {SERVICE_PAGES.map((p) => {
-          const Icon = p.icon;
-          const active = p.kind === kind;
-          return (
-            <Link
-              key={p.kind}
-              to={p.to}
-              className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors ${
-                active
-                  ? 'border-brand bg-brand text-white dark:border-brand dark:bg-brand dark:text-white'
-                  : 'border-black/10 text-[#52525B] dark:border-white/15 dark:text-[#A1A1AA]'
-              }`}
-            >
-              <Icon className="h-4 w-4" /> {p.label}
-              {p.soon && (
-                <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${active ? 'bg-white/20' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'}`}>Soon</span>
-              )}
-            </Link>
-          );
-        })}
+    <div className="relative isolate">
+      {/* backdrop: soft brand glow + dotted grid fading down */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] overflow-hidden">
+        <span className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-brand/20 blur-3xl dark:bg-brand/25" />
+        <span className="absolute -right-10 top-16 h-80 w-80 rounded-full bg-sky-300/30 blur-3xl dark:bg-brand-700/25" />
+        <span className="absolute inset-0 [background-image:radial-gradient(rgba(37,99,235,0.18)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent)]" />
       </div>
 
-      {/* Heading */}
-      <div className="mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-black/10 dark:border-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#52525B] dark:text-[#A1A1AA]">
-            <PageIcon className="h-3.5 w-3.5" /> Services
-          </span>
-          <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-4xl">{copy.title}</h1>
-          <p className="mt-1.5 text-sm text-[#52525B] dark:text-[#A1A1AA]">{copy.sub}</p>
-        </div>
-        {!empty && rows !== null && (
-          <p className="text-xs text-[#71717A] sm:max-w-xs sm:text-right">{rows.length.toLocaleString()} available right now.</p>
-        )}
-      </div>
+      <div className="mx-auto max-w-[1240px] px-4 pb-20 pt-24 sm:px-6 sm:pt-28">
+        <div className="lg:grid lg:grid-cols-[264px_minmax(0,1fr)] lg:gap-8">
+          {/* Desktop: sticky glass rail with every service */}
+          <aside className="hidden lg:block">
+            <nav className="sticky top-24 rounded-3xl border border-white/70 bg-white/60 p-2.5 shadow-xl shadow-brand/5 backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.04] dark:shadow-black/30">
+              <p className="px-3 pb-2 pt-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#71717A]">All services · {SERVICE_PAGES.length}</p>
+              <div className="space-y-0.5">
+                {SERVICE_PAGES.map((p) => {
+                  const Icon = p.icon;
+                  const active = p.kind === kind;
+                  return (
+                    <Link
+                      key={p.kind}
+                      to={p.to}
+                      className={`group flex items-center gap-3 rounded-2xl px-2.5 py-2 transition-all ${
+                        active ? 'bg-gradient-to-r from-brand to-brand-600 text-white shadow-lg shadow-brand/30' : 'hover:bg-brand/5 dark:hover:bg-white/5'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105 ${
+                          active ? 'bg-white/20 text-white' : 'bg-brand/10 text-brand dark:bg-brand/15'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className={`block truncate text-[13px] font-bold ${active ? '' : 'text-[#09090B] dark:text-white'}`}>{p.label}</span>
+                        <span className={`block truncate text-[11px] ${active ? 'text-white/75' : 'text-[#71717A]'}`}>{p.desc}</span>
+                      </span>
+                      {p.guest && <span title="No account needed" className={`h-2 w-2 shrink-0 rounded-full ${active ? 'bg-white' : 'bg-emerald-500'}`} />}
+                    </Link>
+                  );
+                })}
+              </div>
+              <p className="mt-2 flex items-center gap-1.5 border-t border-black/5 px-3 pb-1 pt-3 text-[11px] text-[#71717A] dark:border-white/10">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" /> No account needed: pay by card
+              </p>
+            </nav>
+          </aside>
 
-      {kind === 'esim' ? (
-        <EsimInfo />
-      ) : kind === 'gifts' || kind === 'flights' ? (
+          <main className="min-w-0">
+            {/* Phones and tablets: scrollable glass chips */}
+            <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:hidden">
+              {SERVICE_PAGES.map((p) => {
+                const Icon = p.icon;
+                const active = p.kind === kind;
+                return (
+                  <Link
+                    key={p.kind}
+                    to={p.to}
+                    className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold backdrop-blur transition-colors ${
+                      active
+                        ? 'border-brand bg-brand text-white shadow-md shadow-brand/30'
+                        : 'border-white/70 bg-white/60 text-[#52525B] dark:border-white/10 dark:bg-white/[0.05] dark:text-[#A1A1AA]'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" /> {p.label}
+                    {p.guest && <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-white' : 'bg-emerald-500'}`} />}
+                  </Link>
+                );
+              })}
+            </div>
+
+            {/* Hero (eSIM and flights show their shop, which has its own) */}
+            {!shopKind && (
+              <section className="relative mb-6 overflow-hidden rounded-[28px] bg-gradient-to-br from-brand-700 via-brand to-brand-400 p-6 text-white shadow-xl shadow-brand/20 sm:mb-8 sm:p-9">
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 opacity-40 [background-image:linear-gradient(rgba(255,255,255,.16)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.16)_1px,transparent_1px)] [background-size:32px_32px] [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)]"
+                />
+                <span aria-hidden className="pointer-events-none absolute -left-10 -top-16 h-56 w-56 rounded-full bg-white/10 blur-3xl" />
+                <PageIcon aria-hidden className="pointer-events-none absolute -bottom-8 -right-6 h-44 w-44 text-white/10 sm:h-60 sm:w-60" />
+                <div className="relative max-w-2xl">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3 py-1 backdrop-blur text-[11px] font-bold uppercase tracking-widest">
+                    <PageIcon className="h-3.5 w-3.5" /> Service {two(pos)} / {two(SERVICE_PAGES.length)}
+                  </span>
+                  <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl">{copy.title}</h1>
+                  <p className="mt-2 text-sm text-white/85 sm:text-base">{copy.sub}</p>
+                  <div className="mt-5 flex flex-wrap gap-2 text-xs font-bold">
+                    {page.guest ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3 py-1 backdrop-blur"><CreditCard className="h-3.5 w-3.5" /> No account needed</span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3 py-1 backdrop-blur"><Wallet className="h-3.5 w-3.5" /> Pay from your wallet</span>
+                    )}
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3 py-1 backdrop-blur"><Zap className="h-3.5 w-3.5" /> Fast delivery</span>
+                    {!empty && rows !== null && rows.length > 0 && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3 py-1 backdrop-blur"><Layers className="h-3.5 w-3.5" /> {rows.length.toLocaleString()} available now</span>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
+
+      {shopKind && authLoading ? (
+        <div className="flex justify-center py-24"><RefreshCw className="h-6 w-6 animate-spin text-brand" /></div>
+      ) : kind === 'esim' ? (
+        <div className="[&>div]:!px-0 [&>div]:!pt-0"><GuestEsimShop /></div>
+      ) : kind === 'flights' ? (
+        <div className="-mx-4 overflow-hidden sm:mx-0 sm:rounded-[28px]"><FlightBooking guest /></div>
+      ) : kind === 'gifts' ? (
+        <GiftsShowcase fallback={<ServiceInfo kind="gifts" />} />
+      ) : kind === 'verification' ? (
+        <VerificationShowcase fallback={<ServiceInfo kind="verification" />} />
+      ) : kind === 'voice' ? (
         <ServiceInfo kind={kind} />
       ) : kind === 'numbers' ? (
         <NumbersBrowser />
@@ -386,7 +482,7 @@ export const Services: React.FC = () => {
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {filtered.slice(0, shown).map((r, i) => {
                   const l = listings.get(r.id);
-                  return l ? <AccountCard key={r.id} listing={l} index={i} maxStock={maxStock} buyTo={copy.order} /> : null;
+                  return l ? <AccountCard key={r.id} listing={l} index={i} maxStock={maxStock} onBuy={setGuestBuy} /> : null;
                 })}
               </div>
             )
@@ -467,6 +563,10 @@ export const Services: React.FC = () => {
           )}
         </>
       )}
+      {guestBuy && <GuestBuyModal listing={guestBuy} onClose={() => setGuestBuy(null)} />}
+          </main>
+        </div>
+      </div>
     </div>
   );
 };

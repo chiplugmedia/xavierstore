@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Loader2, Mail, Minus, PlaneTakeoff, Plus, Wallet, X } from 'lucide-react';
-import { catalogService, dashboardService, photoUrl } from '../../services/api';
+import { catalogService, dashboardService, guestService, photoUrl } from '../../services/api';
 
 /**
  * Dashboard → Flight Tickets.
@@ -111,7 +111,8 @@ function useOutside(ref: React.RefObject<HTMLElement | null>, on: boolean, close
   }, [ref, on, close]);
 }
 
-export const FlightBooking: React.FC = () => {
+/** guest: the public website version (no account): the ticket email is the buyer's email and payment is by card */
+export const FlightBooking: React.FC<{ guest?: boolean }> = ({ guest = false }) => {
   const [items, setItems] = useState<Destination[] | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [balance, setBalance] = useState<number | null>(null);
@@ -147,6 +148,11 @@ export const FlightBooking: React.FC = () => {
 
   const load = useCallback(async () => {
     try {
+      if (guest) {
+        const r = await guestService.catalog('flight');
+        setItems((r.data?.items || []).filter((x: Destination) => x.code));
+        return;
+      }
       const [r, st] = await Promise.all([catalogService.get('flights'), dashboardService.getStats().catch(() => null)]);
       // the API puts its fields at the top level: { success, items, orders }
       const d = r.data?.items ? r.data : r.data?.data || {};
@@ -158,7 +164,7 @@ export const FlightBooking: React.FC = () => {
       setItems([]);
       setMsg({ tone: 'err', text: errText(e, 'Could not load flights.') });
     }
-  }, []);
+  }, [guest]);
   useEffect(() => {
     load();
   }, [load]);
@@ -208,6 +214,24 @@ export const FlightBooking: React.FC = () => {
     if (!PHONE.test(phone.trim())) return setPayErr('Enter a valid phone number.');
     setBusy(true);
     try {
+      const details = {
+        trip,
+        from: from.trim(),
+        departDate: depart,
+        returnDate: trip === 'return' ? ret : '',
+        cabin,
+        travellers: names.map((n) => n.trim()),
+        contactEmail: email.trim(),
+        contactPhone: phone.trim(),
+        note: note.trim(),
+      };
+      if (guest) {
+        // no account: pay by card, then come back to the order page
+        const g = await guestService.checkout({ service: 'flight', email: email.trim(), itemId: dest.id, quantity: count, details });
+        if (!g.data?.checkoutUrl) throw new Error('The payment page could not be opened. Please try again.');
+        window.location.href = g.data.checkoutUrl;
+        return;
+      }
       const r = await catalogService.order('flights', {
         itemId: dest.id,
         quantity: count,
@@ -234,9 +258,8 @@ export const FlightBooking: React.FC = () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e2) {
       setPayErr(errText(e2, 'Could not book the flight.'));
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
 
   return (
@@ -247,7 +270,11 @@ export const FlightBooking: React.FC = () => {
         <h1 className="relative flex items-center gap-2 text-2xl font-black tracking-tight text-white sm:text-3xl">
           <PlaneTakeoff className="h-7 w-7" /> Book a flight
         </h1>
-        <p className="relative mt-1 text-sm text-white/90">Search, pay from your wallet, and get your ticket as a PDF in your email once it’s approved.</p>
+        <p className="relative mt-1 text-sm text-white/90">
+          {guest
+            ? 'Search, pay by card (no account needed), and get your ticket as a PDF in your email once it’s approved.'
+            : 'Search, pay from your wallet, and get your ticket as a PDF in your email once it’s approved.'}
+        </p>
 
         <div ref={formRef} className="relative mt-5 rounded-3xl bg-white p-4 shadow-xl shadow-brand-800/15 dark:bg-[#111113] sm:p-5">
           <div className="mb-4 flex gap-2">
@@ -457,8 +484,17 @@ export const FlightBooking: React.FC = () => {
                   </p>
                 )}
                 <button type="submit" disabled={busy || short} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-semibold text-white shadow-lg shadow-brand/25 transition hover:bg-brand-600 active:scale-[0.98] disabled:opacity-40 disabled:shadow-none">
-                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Pay {naira(total)} & book
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {guest ? `Pay ${naira(total)} by card` : `Pay ${naira(total)} & book`}
                 </button>
+                {guest && (
+                  <p className="text-center text-[11px] text-zinc-500">
+                    No account needed: your order link and ticket go to the email above.{' '}
+                    <Link to="/login" className="font-semibold text-brand underline">
+                      Log in
+                    </Link>{' '}
+                    to pay from your wallet.
+                  </p>
+                )}
                 <button type="button" onClick={() => setStep(1)} className="w-full text-center text-xs font-semibold text-brand dark:text-brand-300">
                   Change search
                 </button>
@@ -570,5 +606,12 @@ export const FlightBooking: React.FC = () => {
     </div>
   );
 };
+
+/** Public website: book a flight without an account (email + card) */
+export const GuestFlightBooking: React.FC = () => (
+  <div className="mx-auto max-w-7xl pt-16 sm:pt-20">
+    <FlightBooking guest />
+  </div>
+);
 
 export default FlightBooking;

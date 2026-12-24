@@ -9,7 +9,7 @@ import { LogoutConfirmModal } from '../components/common/LogoutConfirmModal';
 import { adminService, supportService, adminManualDepositService } from '../services/api';
 import { BrandLogo } from '../components/brand/BrandLogo';
 import { SETTINGS_SECTIONS } from '../pages/admin/Settings';
-import { BarChart3, Bell, BellOff, ChevronDown, Headset, House, IdCard, Landmark, Megaphone, Menu, Package, Power, Receipt, SatelliteDish, SlidersHorizontal, UserPlus, Users, Wallet, X } from 'lucide-react';
+import { BarChart3, Bell, BellOff, ChevronDown, Headset, House, IdCard, Landmark, Megaphone, Menu, Package, Power, Receipt, SatelliteDish, SlidersHorizontal, UserPlus, UserX, Users, Wallet, X } from 'lucide-react';
 
 export const AdminLayout: React.FC = () => {
   const { logout, user } = useAuth();
@@ -241,6 +241,7 @@ export const AdminLayout: React.FC = () => {
     if (pathname.startsWith('/admin/verification')) return 'Account Verification';
     if (pathname.startsWith('/admin/voice-notes')) return 'Voice Notes';
     if (pathname.startsWith('/admin/service-provider/bills')) return 'Bill Payment Provider';
+    if (pathname.startsWith('/admin/guest-orders')) return 'Guest Orders';
     if (pathname.startsWith('/admin/orders')) return 'Users Orders';
     if (pathname.startsWith('/admin/bills')) return 'Bills Orders';
     if (pathname.startsWith('/admin/support')) return 'Support Tickets';
@@ -567,6 +568,17 @@ export const AdminLayout: React.FC = () => {
                 <Package className="h-3.5 w-3.5" aria-hidden="true" />
               </div>
               <span className="nav-label whitespace-nowrap">Users Orders</span>
+            </Link>
+
+            {/* Guest Orders (bought without an account) */}
+            <Link
+              to="/admin/guest-orders"
+              className={navItemClass(isRouteActive('/admin/guest-orders'))}
+            >
+              <div className={navIconBoxClass(isRouteActive('/admin/guest-orders'))}>
+                <UserX className="h-3.5 w-3.5" aria-hidden="true" />
+              </div>
+              <span className="nav-label whitespace-nowrap">Guest Orders</span>
             </Link>
 
             {/* Bill Payments (VTU) */}
