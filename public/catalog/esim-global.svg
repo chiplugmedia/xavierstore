@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60A5FA"/><stop offset="1" stop-color="#2563EB"/></linearGradient>
+    <linearGradient id="chip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FDE68A"/><stop offset="1" stop-color="#F59E0B"/></linearGradient>
+  </defs>
+  <rect width="600" height="600" rx="56" fill="url(#g)"/>
+  <circle cx="520" cy="80" r="140" fill="#FFFFFF" opacity="0.08"/>
+  <circle cx="60" cy="560" r="160" fill="#FFFFFF" opacity="0.06"/>
+  <path d="M190 120 h170 l60 60 v250 a24 24 0 0 1 -24 24 h-206 a24 24 0 0 1 -24 -24 v-286 a24 24 0 0 1 24 -24 z" fill="#FFFFFF"/>
+  <rect x="230" y="200" width="140" height="110" rx="16" fill="url(#chip)"/>
+  <path d="M230 236 h48 M230 274 h48 M322 236 h48 M322 274 h48 M278 200 v110 M322 200 v110" stroke="#B45309" stroke-width="4" opacity="0.55"/>
+  <text x="300" y="380" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="40" fill="#2563EB">GLOBAL</text>
+  <text x="300" y="525" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="34" fill="#FFFFFF">Travel eSIM · 10GB</text>
+</svg>

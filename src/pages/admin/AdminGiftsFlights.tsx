@@ -666,6 +666,19 @@ export const AdminGiftsFlights: React.FC = () => {
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<any>(null);
   const [loadErr, setLoadErr] = useState('');
+  const [seeding, setSeeding] = useState(false);
+  const addSamples = async () => {
+    setSeeding(true);
+    try {
+      const r = await adminCatalogService.addSamples(kind);
+      setMsg({ tone: 'ok', text: r.data?.message || 'Sample items added.' });
+      load();
+    } catch (e) {
+      setMsg({ tone: 'err', text: errText(e, 'Could not add the sample items.') });
+    } finally {
+      setSeeding(false);
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -783,9 +796,16 @@ export const AdminGiftsFlights: React.FC = () => {
           <div className={card}>
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-900 dark:text-white">{kind === 'gift' ? 'Your gifts' : kind === 'esim' ? 'Your eSIM products' : 'Flight destinations'}</h2>
+              <span className="flex flex-wrap justify-end gap-2">
+              {kind !== 'gift' && (
+                <button type="button" onClick={addSamples} disabled={seeding} className={btnGhost} title="Adds ready-made items you can edit; existing names are skipped">
+                  {seeding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />} Add sample items
+                </button>
+              )}
               <button type="button" onClick={() => setEditing(blank(kind))} className={btn}>
                 <Plus className="h-4 w-4" /> {kind === 'gift' ? 'Upload gift' : kind === 'flight' ? 'Add destination' : 'List product'}
               </button>
+              </span>
             </div>
             {data.items.length === 0 ? (
               <p className="py-6 text-center text-sm text-zinc-500">
