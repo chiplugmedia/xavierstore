@@ -354,23 +354,7 @@ export const vtuService = {
   pay: (data: Record<string, any>) => api.post('/vtu/orders', data, { timeout: 120000 }),
   orders: (limit = 10) => api.get('/vtu/orders', { params: { limit } }),
 };
-export const esimService = {
-  plans: () => api.get('/esim/plans'),
-  checkImei: (imei: string, planId: string) => api.post('/esim/imei-checks', { imei, planId }, { timeout: 45000 }),
-  getCheck: (id: number) => api.get(`/esim/imei-checks/${id}`),
-  buy: (data: { planId: string; durationId: string; imeiCheckId: number }) => api.post('/esim/orders', data, { timeout: 120000 }),
-  orders: () => api.get('/esim/orders'),
-  order: (id: number) => api.get(`/esim/orders/${id}`),
-  renew: (id: number, durationId: string) => api.post(`/esim/orders/${id}`, { action: 'renew', durationId }, { timeout: 120000 }),
-  reissue: (id: number, imeiCheckId: number) => api.post(`/esim/orders/${id}`, { action: 'reissue', imeiCheckId }, { timeout: 120000 }),
-  quoteChange: (id: number, planId: string, durationId: string) => api.post(`/esim/orders/${id}`, { action: 'quote', planId, durationId }, { timeout: 60000 }),
-  changePlan: (id: number, planId: string, durationId: string, price: number) =>
-    api.post(`/esim/orders/${id}`, { action: 'change', planId, durationId, price }, { timeout: 120000 }),
-  cancelChange: (id: number) => api.post(`/esim/orders/${id}`, { action: 'cancel' }, { timeout: 60000 }),
-  usage: (id: number) => api.post(`/esim/orders/${id}`, { action: 'usage' }, { timeout: 60000 }),
-  travelPlans: (country: string, page = 1) => api.get('/esim/travel', { params: { country: country || undefined, page } }),
-  buyTravel: (code: string, country: string, page: number) => api.post('/esim/travel', { code, country, page }, { timeout: 120000 }),
-};
+
 export type CatalogKind = 'gifts' | 'flights' | 'esim';
 export const catalogService = {
   get: (kind: CatalogKind) => api.get(`/catalog/${kind}`),
@@ -412,14 +396,11 @@ export const adminVoiceNoteService = {
   catalog: () => api.post('/admin/voice-notes', { action: 'catalog' }, { timeout: 60000 }),
   refund: (id: number) => api.post('/admin/voice-notes', { action: 'refund', id }),
 };
-export const adminEsimService = {
-  get: (params?: { status?: string; search?: string; page?: number }) => api.get('/admin/esim', { params }),
-  save: (data: Record<string, any>) => api.post('/admin/esim', { action: 'save', ...data }),
-  test: () => api.post('/admin/esim', { action: 'test' }, { timeout: 60000 }),
-  plans: () => api.post('/admin/esim', { action: 'plans' }, { timeout: 60000 }),
-  travelPlans: (country: string, page = 1) => api.post('/admin/esim', { action: 'travelPlans', country, page }, { timeout: 60000 }),
-  refund: (id: number) => api.post('/admin/esim', { action: 'refund', id }),
-  recheck: (id: number) => api.post('/admin/esim', { action: 'recheck', id }, { timeout: 60000 }),
+/** The shared Globalgle connection (API key, webhook secret, ₦ per $1) used by Account Verification and Voice Notes */
+export const adminGlobalgleService = {
+  get: () => api.get('/admin/globalgle'),
+  save: (data: Record<string, any>) => api.post('/admin/globalgle', { action: 'save', ...data }),
+  test: () => api.post('/admin/globalgle', { action: 'test' }, { timeout: 60000 }),
 };
 export const adminVtuService = {
   get: (params?: { status?: string; type?: string; search?: string; page?: number }) => api.get('/admin/vtu', { params }),

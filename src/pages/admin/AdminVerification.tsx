@@ -5,7 +5,7 @@ import { adminVerificationService } from '../../services/api';
 
 /**
  * Admin → Service Provider → Account Verification (Globalgle).
- * Markup + on/off here; the Globalgle API key, webhook and ₦ per $1 live on the eSIM page.
+ * Markup + on/off here; the Globalgle API key, webhook and ₦ per $1 live on Admin → Globalgle API.
  */
 
 const card = 'rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/5 dark:bg-[#111113] sm:p-6';
@@ -123,8 +123,8 @@ export const AdminVerification: React.FC = () => {
         </div>
         <p className="mb-4 text-xs text-zinc-500 dark:text-zinc-400">
           Uses the Globalgle API key, webhook and ₦ per $1 from{' '}
-          <Link to="/admin/esim" className="font-semibold text-brand underline">
-            Admin → eSIM
+          <Link to="/admin/globalgle" className="font-semibold text-brand underline">
+            Admin → Globalgle API
           </Link>
           {s ? ` (${s.hasApiKey ? `key ${s.apiKeyHint}` : 'no key yet'}, ${Number(s.usdRate) > 0 ? `₦${s.usdRate} per $1` : 'no rate yet'})` : ''}. Sell price = Globalgle net price × rate + markup.
         </p>

@@ -39,7 +39,7 @@ import { BuyAccount } from './pages/dashboard/BuyAccount';
 import { BuyNumber } from './pages/dashboard/BuyNumber';
 import { AdminNumbers } from './pages/admin/AdminNumbers';
 import { PayBills } from './pages/dashboard/PayBills';
-import { AdminEsim } from './pages/admin/AdminEsim';
+import { AdminGlobalgle } from './pages/admin/AdminGlobalgle';
 import { Gifts } from './pages/dashboard/GiftsFlights';
 import { EsimStore } from './pages/dashboard/ProductStore';
 import { FlightBooking } from './pages/dashboard/FlightBooking';
@@ -205,7 +205,7 @@ export const App: React.FC = () => {
               <Route path="codedfone" element={<CodedFone />} />
               <Route path="buy-accounts" element={<BuyAccounts />} />
               <Route path="numbers" element={<AdminNumbers />} />
-              <Route path="esim" element={<AdminEsim />} />
+              <Route path="globalgle" element={<AdminGlobalgle />} />
               <Route path="gifts-flights" element={<Navigate to="/admin/gifts-flights/gifts" replace />} />
               <Route path="gifts-flights/:tab" element={<AdminGiftsFlights />} />
               <Route path="verification" element={<AdminVerification />} />
