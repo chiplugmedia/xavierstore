@@ -15,7 +15,7 @@ type Props = {
 };
 
 /**
- * A <Link>, except eSIM and Flight Tickets open a WhatsApp chat with Customer Support 2
+ * A <Link>, except Flight Tickets open a WhatsApp chat with Customer Support 2
  * (when that number is set in Admin → Settings).
  */
 export const ServiceLink: React.FC<Props> = ({ to, children, ...rest }) => {

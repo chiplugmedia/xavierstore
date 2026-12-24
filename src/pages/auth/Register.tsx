@@ -5,7 +5,6 @@ import { useAuth } from '../../context/AuthContext';
 import {
   User,
   Mail,
-  Phone,
   Gift,
   Lock,
   Eye,
@@ -13,7 +12,6 @@ import {
   AlertCircle,
   Loader2,
   ArrowRight,
-  Users,
 } from 'lucide-react';
 import { AuthShell } from '../../components/auth/AuthShell';
 
@@ -24,8 +22,6 @@ export const Register: React.FC = () => {
     lastname: '',
     username: '',
     email: '',
-    phone: '',
-    gender: '',
     password: '',
     confirmPassword: '',
   });
@@ -64,11 +60,6 @@ export const Register: React.FC = () => {
     e.preventDefault();
     setError('');
 
-    if (!formData.gender) {
-      setError('Please select your gender.');
-      return;
-    }
-
     if (formData.password !== formData.confirmPassword) {
       setError('Passwords do not match.');
       return;
@@ -92,9 +83,6 @@ export const Register: React.FC = () => {
         firstname: formData.firstname.trim(),
         lastname: formData.lastname.trim(),
         email: formData.email.trim(),
-        phone: formData.phone.trim(),
-        phonenumber: formData.phone.trim(),
-        gender: (formData.gender || 'male').toLowerCase(),
         password: formData.password,
         confirm_password: formData.confirmPassword,
         confirmPassword: formData.confirmPassword,
@@ -171,8 +159,8 @@ export const Register: React.FC = () => {
           </div>
         </div>
 
-        {/* Username & Gender */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {/* Username */}
+        <div>
           <div>
             <label className="text-xs font-semibold text-[#52525B] dark:text-[#D4D4D8] block mb-1">
               Username
@@ -190,25 +178,6 @@ export const Register: React.FC = () => {
             </div>
           </div>
 
-          <div>
-            <label className="text-xs font-semibold text-[#52525B] dark:text-[#D4D4D8] block mb-1">
-              Gender
-            </label>
-            <div className="relative">
-              <Users className="w-4 h-4 absolute left-3.5 top-3 text-[#71717A]" />
-              <select
-                value={formData.gender}
-                onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
-                required
-                className={inputClass}
-              >
-                <option value="">Select gender</option>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
-          </div>
         </div>
 
         {/* Email */}
@@ -223,24 +192,6 @@ export const Register: React.FC = () => {
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               placeholder="you@example.com"
-              required
-              className={inputClass}
-            />
-          </div>
-        </div>
-
-        {/* Phone */}
-        <div>
-          <label className="text-xs font-semibold text-[#52525B] dark:text-[#D4D4D8] block mb-1">
-            Phone Number
-          </label>
-          <div className="relative">
-            <Phone className="w-4 h-4 absolute left-3.5 top-3 text-[#71717A]" />
-            <input
-              type="tel"
-              value={formData.phone}
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              placeholder="+234 800 000 0000"
               required
               className={inputClass}
             />

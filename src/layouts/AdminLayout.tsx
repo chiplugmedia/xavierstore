@@ -236,6 +236,7 @@ export const AdminLayout: React.FC = () => {
     if (pathname.startsWith('/admin/buy-accounts')) return 'Buy Accounts';
     if (pathname.startsWith('/admin/numbers')) return 'Buy Number';
     if (pathname.startsWith('/admin/esim')) return 'eSIM';
+    if (pathname.startsWith('/admin/gifts-flights/esim')) return 'eSIM Products';
     if (pathname.startsWith('/admin/gifts-flights')) return 'Gifts & Flights';
     if (pathname.startsWith('/admin/verification')) return 'Account Verification';
     if (pathname.startsWith('/admin/voice-notes')) return 'Voice Notes';
@@ -472,11 +473,17 @@ export const AdminLayout: React.FC = () => {
                     to="/admin/esim"
                     className={sublinkClass(isRouteActive('/admin/esim'))}
                   >
-                    eSIM
+                    eSIM API (Globalgle)
+                  </Link>
+                  <Link
+                    to="/admin/gifts-flights/esim"
+                    className={sublinkClass(location.pathname.startsWith('/admin/gifts-flights/esim'))}
+                  >
+                    eSIM Products
                   </Link>
                   <Link
                     to="/admin/gifts-flights/gifts"
-                    className={sublinkClass(isRouteActive('/admin/gifts-flights'))}
+                    className={sublinkClass(isRouteActive('/admin/gifts-flights') && !location.pathname.startsWith('/admin/gifts-flights/esim'))}
                   >
                     Gifts &amp; Flights
                   </Link>

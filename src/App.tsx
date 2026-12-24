@@ -39,11 +39,11 @@ import { BuyAccount } from './pages/dashboard/BuyAccount';
 import { BuyNumber } from './pages/dashboard/BuyNumber';
 import { AdminNumbers } from './pages/admin/AdminNumbers';
 import { PayBills } from './pages/dashboard/PayBills';
-import { Esim } from './pages/dashboard/Esim';
 import { AdminEsim } from './pages/admin/AdminEsim';
 import { Gifts, Flights } from './pages/dashboard/GiftsFlights';
 import { WhatsAppService } from './components/common/ServiceLink';
-import { Cpu, PlaneTakeoff } from 'lucide-react';
+import { PlaneTakeoff } from 'lucide-react';
+import { EsimStore } from './pages/dashboard/EsimStore';
 import { AdminGiftsFlights } from './pages/admin/AdminGiftsFlights';
 import { Verification } from './pages/dashboard/Verification';
 import { AdminVerification } from './pages/admin/AdminVerification';
@@ -157,8 +157,10 @@ export const App: React.FC = () => {
               <Route path="buy-account" element={<BuyAccount />} />
               <Route path="buy-number" element={<BuyNumber />} />
               <Route path="pay-bills" element={<PayBills />} />
-              {/* eSIM + Flight Tickets: a WhatsApp chat with Customer Support 2 when that number is set */}
-              <Route path="esim" element={<WhatsAppService path="/dashboard/esim" title="eSIM" icon={Cpu}><Esim /></WhatsAppService>} />
+              {/* eSIM: products listed by the admin (Admin → Gifts, Flights & eSIM → eSIM) */}
+              <Route path="esim" element={<EsimStore />} />
+              <Route path="esim/:id" element={<EsimStore />} />
+              {/* Flight Tickets: a WhatsApp chat with Customer Support 2 when that number is set */}
               <Route path="gifts" element={<Gifts />} />
               <Route path="flights" element={<WhatsAppService path="/dashboard/flights" title="Flight Tickets" icon={PlaneTakeoff}><Flights /></WhatsAppService>} />
               <Route path="verification" element={<Verification />} />

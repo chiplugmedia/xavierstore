@@ -1,0 +1,397 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { AlertCircle, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Cpu, Loader2, Minus, Plus, Share2, ShieldCheck, Smartphone, Wallet, Zap } from 'lucide-react';
+import { catalogService, dashboardService, photoUrl } from '../../services/api';
+import { useSiteName } from '../../components/brand/BrandLogo';
+
+/**
+ * Dashboard → eSIM: products listed by the admin (Admin → Gifts, Flights & eSIM → eSIM).
+ *  /dashboard/esim      products + the user's eSIM orders
+ *  /dashboard/esim/:id  product page: image, details, the admin's order form, total, Buy now (wallet)
+ * Orders are fulfilled by the team; the admin's note (e.g. "QR code sent to your email") shows on the order.
+ */
+
+type Field = { label: string; type: 'text' | 'email' | 'number' | 'tel'; required: boolean };
+type Product = {
+  id: number;
+  name: string;
+  subtitle: string;
+  description: string;
+  category: string;
+  delivery: string;
+  imageUrl: string;
+  price: number;
+  fields: Field[];
+};
+type Order = {
+  id: number;
+  ref: string;
+  itemName: string;
+  quantity: number;
+  charge: number;
+  details: { fields?: { label: string; value: string }[] };
+  status: 'pending' | 'processing' | 'completed' | 'cancelled';
+  note: string;
+  refunded: boolean;
+  createdAt: string;
+};
+type Msg = { tone: 'ok' | 'err'; text: string } | null;
+
+const naira = (n: number) => `₦${Number(n || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const errText = (e: any, fb: string) => e?.response?.data?.error || e?.message || fb;
+const niceDate = (s: string) => {
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? s : d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
+const card = 'rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/5 dark:bg-[#111113]';
+const fieldCls =
+  'w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3.5 text-sm text-zinc-900 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15 dark:border-white/10 dark:bg-white/[0.03] dark:text-white';
+
+const STATUS: Record<Order['status'], { label: string; cls: string }> = {
+  pending: { label: 'Received', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
+  processing: { label: 'In progress', cls: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' },
+  completed: { label: 'Delivered', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
+  cancelled: { label: 'Refunded', cls: 'bg-zinc-500/10 text-zinc-500' },
+};
+
+const Note: React.FC<{ msg: Msg }> = ({ msg }) =>
+  msg ? (
+    <div
+      className={`flex items-start gap-2 rounded-2xl px-4 py-3 text-sm ${
+        msg.tone === 'ok' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-700 dark:text-rose-400'
+      }`}
+    >
+      {msg.tone === 'ok' ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />}
+      <span>{msg.text}</span>
+    </div>
+  ) : null;
+
+const inputType = (t: Field['type']) => (t === 'email' ? 'email' : t === 'tel' ? 'tel' : 'text');
+const inputMode = (t: Field['type']) => (t === 'number' ? 'numeric' : t === 'tel' ? 'tel' : t === 'email' ? 'email' : undefined);
+
+/* ------------------------------ product page ------------------------------ */
+
+const ProductView: React.FC<{ p: Product; balance: number | null; onBought: (text: string) => void }> = ({ p, balance, onBought }) => {
+  const site = useSiteName();
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [qty, setQty] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<Msg>(null);
+  const [shared, setShared] = useState(false);
+
+  const total = p.price * qty;
+  const short = balance !== null && balance + 1e-9 < total;
+  const missing = p.fields.some((f) => f.required && !(values[f.label] || '').trim());
+
+  const buy = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await catalogService.order('esim', { itemId: p.id, quantity: qty, details: { values } });
+      onBought(r.data?.message || 'eSIM ordered.');
+    } catch (err) {
+      setMsg({ tone: 'err', text: errText(err, 'Could not place the order.') });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const share = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) await navigator.share({ title: p.name, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setShared(true);
+        setTimeout(() => setShared(false), 1800);
+      }
+    } catch {
+      /* closed the share sheet */
+    }
+  };
+
+  const facts: [string, string][] = [
+    ['Category', p.category || 'eSIM'],
+    ['Delivery', p.delivery || 'Within 24 hours'],
+    ['Sold By', site],
+  ];
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10">
+      {/* image + facts */}
+      <div className="space-y-3">
+        <div className="relative flex aspect-[10/9] items-center justify-center overflow-hidden rounded-[28px] bg-gradient-to-b from-[#0EA5E9] via-[#38BDF8] to-[#BAE6FD]">
+          <span className="absolute left-4 top-4 rounded-full bg-lime-300 px-3 py-1 text-[11px] font-semibold text-zinc-900">Delivered by our team</span>
+          <div className="flex h-[58%] w-[58%] items-center justify-center overflow-hidden rounded-2xl bg-white shadow-2xl shadow-sky-900/25">
+            {p.imageUrl ? <img src={photoUrl(p.imageUrl)} alt={p.name} className="h-full w-full object-contain p-3" /> : <Cpu className="h-16 w-16 text-brand" />}
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-2.5">
+          {facts.map(([k, v]) => (
+            <div key={k} className="rounded-2xl bg-zinc-100 px-3.5 py-3 dark:bg-white/[0.05]">
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{k}</p>
+              <p className="mt-1 truncate text-sm font-medium text-zinc-900 dark:text-white">{v}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* details + order form */}
+      <form onSubmit={buy} className="min-w-0">
+        <p className="flex items-center gap-1 text-[11px] font-medium uppercase tracking-wide text-brand">
+          <ChevronRight className="h-3 w-3" /> eSIMs · {p.category || 'eSIM'}
+        </p>
+        <h1 className="mt-2 text-3xl font-black uppercase leading-tight tracking-tight text-zinc-900 dark:text-white sm:text-4xl">{p.name}</h1>
+        {p.subtitle && <p className="mt-2 text-sm uppercase text-zinc-500 dark:text-zinc-400">{p.subtitle}</p>}
+        <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+          Sold by <span className="font-semibold text-brand underline underline-offset-2">{site}</span>
+        </p>
+        {p.description && <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-300">{p.description}</p>}
+
+        {p.fields.length > 0 && (
+          <div className="mt-5 space-y-4">
+            {p.fields.map((f) => (
+              <label key={f.label} className="block">
+                <span className="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                  {f.label} {f.required && <span className="text-rose-500">*</span>}
+                </span>
+                <input
+                  className={fieldCls}
+                  type={inputType(f.type)}
+                  inputMode={inputMode(f.type)}
+                  required={f.required}
+                  maxLength={200}
+                  placeholder={`Enter ${f.label}`}
+                  value={values[f.label] || ''}
+                  onChange={(e) => setValues((v) => ({ ...v, [f.label]: e.target.value }))}
+                />
+              </label>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-6 flex items-center justify-between gap-4 border-y border-zinc-200 py-4 dark:border-white/10">
+          <div>
+            <p className="text-[11px] text-zinc-500">Total</p>
+            <p className="text-2xl font-medium tabular-nums text-zinc-900 dark:text-white sm:text-3xl">{naira(total)}</p>
+          </div>
+          <div className="flex items-center gap-1 rounded-2xl border border-zinc-200 p-1 dark:border-white/10">
+            <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="Fewer" className="flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-50 text-zinc-700 disabled:opacity-40 dark:bg-white/5 dark:text-zinc-200">
+              <Minus className="h-3.5 w-3.5" />
+            </button>
+            <span className="w-9 text-center text-sm font-semibold tabular-nums text-zinc-900 dark:text-white">{qty}</span>
+            <button type="button" onClick={() => setQty((q) => Math.min(20, q + 1))} disabled={qty >= 20} aria-label="More" className="flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-100 text-zinc-900 disabled:opacity-40 dark:bg-white/10 dark:text-white">
+              <Plus className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {balance !== null && (
+          <p className={`mt-3 flex items-center gap-1.5 text-xs ${short ? 'text-rose-600' : 'text-zinc-500'}`}>
+            <Wallet className="h-3.5 w-3.5" /> Wallet balance: {naira(balance)}
+            {short && (
+              <Link to="/dashboard/deposit" className="ml-1 font-bold underline">
+                Add funds
+              </Link>
+            )}
+          </p>
+        )}
+
+        <div className="mt-4">
+          <Note msg={msg} />
+        </div>
+
+        <div className="mt-4 grid grid-cols-[1.35fr_1fr] gap-3">
+          <button
+            type="submit"
+            disabled={busy || short || missing}
+            className="flex items-center justify-center gap-2 rounded-2xl bg-brand py-4 text-sm font-semibold text-white transition active:scale-[0.98] disabled:bg-zinc-400 dark:disabled:bg-zinc-700"
+          >
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Buy now <ArrowRight className="h-4 w-4" />
+          </button>
+          <button type="button" onClick={share} className="flex items-center justify-center gap-2 rounded-2xl border border-zinc-200 bg-white py-4 text-sm font-semibold text-zinc-900 active:scale-[0.98] dark:border-white/10 dark:bg-transparent dark:text-white">
+            <Share2 className="h-4 w-4" /> {shared ? 'Link copied' : 'Share'}
+          </button>
+        </div>
+
+        <ul className="mt-5 space-y-2.5 rounded-2xl bg-lime-50 px-5 py-4 text-[13px] text-zinc-800 dark:bg-lime-400/10 dark:text-zinc-200">
+          <li className="flex items-center gap-3">
+            <Zap className="h-4 w-4 shrink-0" /> Our team fulfils this order, usually within a few hours
+          </li>
+          <li className="flex items-center gap-3">
+            <ShieldCheck className="h-4 w-4 shrink-0" /> Secure checkout from your wallet, refunded if we can’t deliver
+          </li>
+          <li className="flex items-center gap-3">
+            <Smartphone className="h-4 w-4 shrink-0" /> Make sure your phone supports eSIM before you buy
+          </li>
+        </ul>
+      </form>
+    </div>
+  );
+};
+
+/* ------------------------------ page ------------------------------ */
+
+export const EsimStore: React.FC = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [items, setItems] = useState<Product[] | null>(null);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [balance, setBalance] = useState<number | null>(null);
+  // "eSIM ordered" comes back from the product page with the navigation
+  const [msg, setMsg] = useState<Msg>(((location.state as any)?.msg as Msg) || null);
+  const [openOrder, setOpenOrder] = useState<number | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const [r, st] = await Promise.all([catalogService.get('esim'), dashboardService.getStats().catch(() => null)]);
+      // the API puts its fields at the top level: { success, items, orders }
+      const d = r.data?.items ? r.data : r.data?.data || {};
+      setItems(d.items || []);
+      setOrders(d.orders || []);
+      const s = st?.data?.data || st?.data;
+      if (s?.availableBalance !== undefined) setBalance(Number(s.availableBalance || 0));
+    } catch (e) {
+      setItems([]);
+      setMsg({ tone: 'err', text: errText(e, 'Could not load eSIMs.') });
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const product = useMemo(() => (id && items ? items.find((x) => String(x.id) === id) || null : null), [id, items]);
+
+  if (id) {
+    return (
+      <div className="px-4 pb-10 pt-4 sm:px-6 lg:px-8">
+        <Link to="/dashboard/esim" className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-zinc-600 dark:text-zinc-300">
+          <ChevronLeft className="h-4 w-4" /> All eSIMs
+        </Link>
+        {items === null ? (
+          <div className="flex justify-center py-20">
+            <Loader2 className="h-6 w-6 animate-spin text-brand" />
+          </div>
+        ) : !product ? (
+          <div className={`${card} py-12 text-center text-sm text-zinc-500`}>This eSIM is no longer available.</div>
+        ) : (
+          <ProductView
+            key={product.id}
+            p={product}
+            balance={balance}
+            onBought={(text) => {
+              setMsg({ tone: 'ok', text });
+              navigate('/dashboard/esim', { state: { msg: { tone: 'ok', text } } });
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              load();
+            }}
+          />
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 px-4 pb-10 pt-4 sm:px-6 lg:px-8">
+      <div>
+        <h1 className="flex items-center gap-2 text-2xl font-black tracking-tight text-zinc-900 dark:text-white">
+          <Cpu className="h-6 w-6 text-brand" /> eSIM
+        </h1>
+        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Pick an eSIM, fill in your details and pay from your wallet. Our team delivers it to you.</p>
+      </div>
+
+      <Note msg={msg} />
+
+      {orders.length > 0 && (
+        <div className={card}>
+          <h2 className="mb-1 text-sm font-bold uppercase tracking-wider text-zinc-900 dark:text-white">My eSIM orders</h2>
+          <div className="divide-y divide-zinc-100 dark:divide-white/5">
+            {orders.map((o) => {
+              const s = STATUS[o.status] || STATUS.pending;
+              const open = openOrder === o.id;
+              return (
+                <div key={o.id} className="py-3">
+                  <button type="button" onClick={() => setOpenOrder(open ? null : o.id)} className="flex w-full items-center gap-3 text-left">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                      <Cpu className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold text-zinc-900 dark:text-white">
+                        {o.itemName}
+                        {o.quantity > 1 ? ` × ${o.quantity}` : ''}
+                      </span>
+                      <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">
+                        {o.ref} · {naira(o.charge)} · {niceDate(o.createdAt)}
+                      </span>
+                    </span>
+                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${s.cls}`}>{s.label}</span>
+                  </button>
+                  {open && (
+                    <div className="mt-3 space-y-1.5 rounded-2xl bg-zinc-50 p-4 text-sm dark:bg-white/[0.03]">
+                      {(o.details?.fields || []).map((f) => (
+                        <div key={f.label} className="flex gap-3">
+                          <span className="w-24 shrink-0 text-zinc-500">{f.label}</span>
+                          <span className="min-w-0 break-words text-zinc-900 dark:text-zinc-100">{f.value}</span>
+                        </div>
+                      ))}
+                      {o.note && (
+                        <div className="mt-2 rounded-xl bg-brand/10 px-3 py-2 text-brand">
+                          <span className="font-bold">Update: </span>
+                          {o.note}
+                        </div>
+                      )}
+                      {o.refunded && <p className="text-xs text-zinc-500">{naira(o.charge)} was returned to your wallet.</p>}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className={card}>
+        <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-zinc-900 dark:text-white">Choose an eSIM</h2>
+        {items === null ? (
+          <div className="flex justify-center py-12">
+            <Loader2 className="h-6 w-6 animate-spin text-brand" />
+          </div>
+        ) : items.length === 0 ? (
+          <div className="flex flex-col items-center py-12 text-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand/10 text-brand">
+              <Cpu className="h-7 w-7" />
+            </span>
+            <p className="mt-3 max-w-xs text-sm text-zinc-500">No eSIMs are available right now. Please check back later.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+            {items.map((p) => (
+              <Link key={p.id} to={`/dashboard/esim/${p.id}`} className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-200 transition hover:border-brand dark:border-white/10">
+                <span className="flex aspect-square items-center justify-center bg-gradient-to-b from-[#0EA5E9] to-[#BAE6FD] p-5">
+                  <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl bg-white shadow-lg">
+                    {p.imageUrl ? (
+                      <img src={photoUrl(p.imageUrl)} alt="" loading="lazy" className="h-full w-full object-contain p-2 transition group-hover:scale-105" />
+                    ) : (
+                      <Cpu className="h-10 w-10 text-brand/60" />
+                    )}
+                  </span>
+                </span>
+                <span className="flex flex-1 flex-col p-3">
+                  <span className="line-clamp-2 text-sm font-bold uppercase text-zinc-900 dark:text-white">{p.name}</span>
+                  {p.subtitle && <span className="mt-0.5 line-clamp-1 text-xs text-zinc-500">{p.subtitle}</span>}
+                  <span className="mt-auto pt-2 text-base font-black text-zinc-900 dark:text-white">{naira(p.price)}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default EsimStore;

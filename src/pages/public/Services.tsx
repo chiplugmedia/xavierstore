@@ -42,10 +42,10 @@ const EsimInfo: React.FC = () => {
       <h2 className="text-xl font-extrabold sm:text-2xl">Stay connected without a SIM card</h2>
       <ul className="mt-5 space-y-3 text-sm text-[#52525B] dark:text-[#A1A1AA]">
         {[
-          'Choose a data plan and pay from your wallet',
-          'We check your phone supports eSIM (IMEI check) before you buy',
-          'Scan the QR code to install: works in minutes',
-          'Renew, change plan or get a new QR code any time',
+          'Choose an eSIM and pay from your wallet',
+          'Fill in the details it needs, like your email and IMEI',
+          'Our team delivers it, usually within a few hours',
+          'Track your order in your dashboard, with a refund if we can’t deliver',
         ].map((t) => (
           <li key={t} className="flex gap-2.5">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand" /> {t}
@@ -56,7 +56,7 @@ const EsimInfo: React.FC = () => {
         to="/dashboard/esim"
         className="mt-7 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition-transform active:scale-95"
       >
-        See eSIM plans <ArrowRight className="h-4 w-4" />
+        See eSIMs <ArrowRight className="h-4 w-4" />
       </ServiceLink>
       {wa ? <p className="mt-2 text-xs text-[#71717A]">Opens a WhatsApp chat with our team.</p> : <p className="mt-2 text-xs text-[#71717A]">You’ll be asked to log in or create a free account.</p>}
     </div>

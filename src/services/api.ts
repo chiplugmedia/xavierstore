@@ -371,16 +371,17 @@ export const esimService = {
   travelPlans: (country: string, page = 1) => api.get('/esim/travel', { params: { country: country || undefined, page } }),
   buyTravel: (code: string, country: string, page: number) => api.post('/esim/travel', { code, country, page }, { timeout: 120000 }),
 };
-export type CatalogKind = 'gifts' | 'flights';
+export type CatalogKind = 'gifts' | 'flights' | 'esim';
 export const catalogService = {
   get: (kind: CatalogKind) => api.get(`/catalog/${kind}`),
   order: (kind: CatalogKind, data: { itemId: number; quantity: number; details: Record<string, any> }) => api.post(`/catalog/${kind}`, data, { timeout: 60000 }),
 };
+export type AdminCatalogKind = 'gift' | 'flight' | 'esim';
 export const adminCatalogService = {
-  get: (kind: 'gift' | 'flight', params?: { status?: string; search?: string; page?: number }) => api.get('/admin/gifts-flights', { params: { kind, ...params } }),
-  saveItem: (kind: 'gift' | 'flight', item: Record<string, any>) => api.post('/admin/gifts-flights', { kind, action: 'saveItem', item }),
-  deleteItem: (kind: 'gift' | 'flight', id: number) => api.post('/admin/gifts-flights', { kind, action: 'deleteItem', id }),
-  updateOrder: (kind: 'gift' | 'flight', id: number, status: string, note?: string) =>
+  get: (kind: AdminCatalogKind, params?: { status?: string; search?: string; page?: number }) => api.get('/admin/gifts-flights', { params: { kind, ...params } }),
+  saveItem: (kind: AdminCatalogKind, item: Record<string, any>) => api.post('/admin/gifts-flights', { kind, action: 'saveItem', item }),
+  deleteItem: (kind: AdminCatalogKind, id: number) => api.post('/admin/gifts-flights', { kind, action: 'deleteItem', id }),
+  updateOrder: (kind: AdminCatalogKind, id: number, status: string, note?: string) =>
     api.post('/admin/gifts-flights', { kind, action: 'order', id, status, note }),
 };
 export const verificationService = {
