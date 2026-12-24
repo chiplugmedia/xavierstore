@@ -89,7 +89,7 @@ const fieldCls =
 
 const STATUS: Record<Order['status'], { label: string; cls: string }> = {
   pending: { label: 'Pending', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
-  processing: { label: 'In progress', cls: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' },
+  processing: { label: 'In progress', cls: 'bg-brand/10 text-brand dark:text-brand-300' },
   completed: { label: 'Delivered', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
   cancelled: { label: 'Refunded', cls: 'bg-zinc-500/10 text-zinc-500' },
 };
@@ -163,15 +163,17 @@ const ProductView: React.FC<{ kind: StoreKind; p: Product; balance: number | nul
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10">
       {/* image + facts */}
       <div className="space-y-3">
-        <div className="relative flex aspect-[10/9] items-center justify-center overflow-hidden rounded-[28px] bg-gradient-to-b from-[#0EA5E9] via-[#38BDF8] to-[#BAE6FD]">
-          <span className="absolute left-4 top-4 rounded-full bg-lime-300 px-3 py-1 text-[11px] font-semibold text-zinc-900">{C.badge}</span>
-          <div className="flex h-[58%] w-[58%] items-center justify-center overflow-hidden rounded-2xl bg-white shadow-2xl shadow-sky-900/25">
+        <div className="relative flex aspect-[10/9] items-center justify-center overflow-hidden rounded-[28px] bg-gradient-to-br from-brand-700 via-brand to-brand-400">
+          <span className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
+          <span className="pointer-events-none absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-brand-300/30 blur-3xl" />
+          <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-brand shadow-sm">{C.badge}</span>
+          <div className="relative flex h-[58%] w-[58%] items-center justify-center overflow-hidden rounded-2xl bg-white shadow-2xl shadow-brand-800/40">
             {p.imageUrl ? <img src={photoUrl(p.imageUrl)} alt={p.name} className="h-full w-full object-contain p-3" /> : <Icon className="h-16 w-16 text-brand" />}
           </div>
         </div>
         <div className="grid grid-cols-3 gap-2.5">
           {facts.map(([k, v]) => (
-            <div key={k} className="rounded-2xl bg-zinc-100 px-3.5 py-3 dark:bg-white/[0.05]">
+            <div key={k} className="rounded-2xl bg-brand-50 px-3.5 py-3 dark:bg-brand/10">
               <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{k}</p>
               <p className="mt-1 truncate text-sm font-medium text-zinc-900 dark:text-white">{v}</p>
             </div>
@@ -248,16 +250,16 @@ const ProductView: React.FC<{ kind: StoreKind; p: Product; balance: number | nul
           <button
             type="submit"
             disabled={busy || short || missing}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-brand py-4 text-sm font-semibold text-white transition active:scale-[0.98] disabled:bg-zinc-400 dark:disabled:bg-zinc-700"
+            className="flex items-center justify-center gap-2 rounded-2xl bg-brand py-4 text-sm font-semibold text-white shadow-lg shadow-brand/25 transition hover:bg-brand-600 active:scale-[0.98] disabled:bg-zinc-400 disabled:shadow-none dark:disabled:bg-zinc-700"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Buy now <ArrowRight className="h-4 w-4" />
           </button>
-          <button type="button" onClick={share} className="flex items-center justify-center gap-2 rounded-2xl border border-zinc-200 bg-white py-4 text-sm font-semibold text-zinc-900 active:scale-[0.98] dark:border-white/10 dark:bg-transparent dark:text-white">
+          <button type="button" onClick={share} className="flex items-center justify-center gap-2 rounded-2xl border border-brand/30 bg-white py-4 text-sm font-semibold text-brand active:scale-[0.98] dark:border-brand/40 dark:bg-transparent dark:text-brand-300">
             <Share2 className="h-4 w-4" /> {shared ? 'Link copied' : 'Share'}
           </button>
         </div>
 
-        <ul className="mt-5 space-y-2.5 rounded-2xl bg-lime-50 px-5 py-4 text-[13px] text-zinc-800 dark:bg-lime-400/10 dark:text-zinc-200">
+        <ul className="mt-5 space-y-2.5 rounded-2xl bg-brand-50 px-5 py-4 text-[13px] text-brand-800 dark:bg-brand/10 dark:text-brand-100 [&_svg]:text-brand dark:[&_svg]:text-brand-300">
           <li className="flex items-center gap-3">
             <Zap className="h-4 w-4 shrink-0" /> Shows as Pending until our team approves it, usually within a few hours
           </li>
@@ -341,11 +343,16 @@ const ProductStore: React.FC<{ kind: StoreKind }> = ({ kind }) => {
 
   return (
     <div className="space-y-6 px-4 pb-10 pt-4 sm:px-6 lg:px-8">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-black tracking-tight text-zinc-900 dark:text-white">
-          <Icon className="h-6 w-6 text-brand" /> {C.title}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 via-brand to-brand-400 p-6 text-white shadow-lg shadow-brand/20 sm:p-8">
+        <span className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
+        <span className="pointer-events-none absolute -bottom-16 right-24 h-40 w-40 rounded-full bg-brand-300/30 blur-3xl" />
+        <h1 className="relative flex items-center gap-2 text-2xl font-black tracking-tight sm:text-3xl">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
+            <Icon className="h-5 w-5" />
+          </span>
+          {C.title}
         </h1>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{C.intro}</p>
+        <p className="relative mt-2 max-w-xl text-sm text-white/85">{C.intro}</p>
       </div>
 
       <Note msg={msg} />
@@ -422,8 +429,8 @@ const ProductStore: React.FC<{ kind: StoreKind }> = ({ kind }) => {
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
             {items.map((p) => (
-              <Link key={p.id} to={`${C.base}/${p.id}`} className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-200 transition hover:border-brand dark:border-white/10">
-                <span className="flex aspect-square items-center justify-center bg-gradient-to-b from-[#0EA5E9] to-[#BAE6FD] p-5">
+              <Link key={p.id} to={`${C.base}/${p.id}`} className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-200 transition hover:-translate-y-0.5 hover:border-brand hover:shadow-lg hover:shadow-brand/10 dark:border-white/10">
+                <span className="flex aspect-square items-center justify-center bg-gradient-to-br from-brand-600 via-brand to-brand-300 p-5">
                   <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl bg-white shadow-lg">
                     {p.imageUrl ? (
                       <img src={photoUrl(p.imageUrl)} alt="" loading="lazy" className="h-full w-full object-contain p-2 transition group-hover:scale-105" />
@@ -435,7 +442,7 @@ const ProductStore: React.FC<{ kind: StoreKind }> = ({ kind }) => {
                 <span className="flex flex-1 flex-col p-3">
                   <span className="line-clamp-2 text-sm font-bold uppercase text-zinc-900 dark:text-white">{p.name}</span>
                   {p.subtitle && <span className="mt-0.5 line-clamp-1 text-xs text-zinc-500">{p.subtitle}</span>}
-                  <span className="mt-auto pt-2 text-base font-black text-zinc-900 dark:text-white">{naira(p.price)}</span>
+                  <span className="mt-auto pt-2 text-base font-black text-brand dark:text-brand-300">{naira(p.price)}</span>
                 </span>
               </Link>
             ))}

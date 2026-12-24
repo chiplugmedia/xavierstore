@@ -64,20 +64,20 @@ const PHONE = /^\+?[0-9 ()-]{7,20}$/;
 
 const card = 'rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/5 dark:bg-[#111113]';
 const box =
-  'h-12 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20 dark:border-white/10 dark:bg-white/[0.03] dark:text-white';
+  'h-12 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-brand focus:ring-2 focus:ring-brand/20 dark:border-white/10 dark:bg-white/[0.03] dark:text-white';
 const lbl = 'mb-1.5 block text-xs text-zinc-500 dark:text-zinc-400';
 
-// popular destination cards, in turn: sky, black with lime, lime, pale sky (as in the design)
+// popular destination cards, in turn: four shades of the brand blue
 const TILE = [
-  { bg: 'bg-gradient-to-br from-sky-200 to-sky-400', code: 'text-zinc-900' },
-  { bg: 'bg-zinc-900', code: 'text-lime-300' },
-  { bg: 'bg-gradient-to-br from-lime-100 to-lime-300', code: 'text-zinc-900' },
-  { bg: 'bg-sky-100 dark:bg-sky-900/40', code: 'text-sky-600 dark:text-sky-300' },
+  { bg: 'bg-gradient-to-br from-brand-400 to-brand-600', code: 'text-white' },
+  { bg: 'bg-brand-800', code: 'text-brand-200' },
+  { bg: 'bg-gradient-to-br from-brand-100 to-brand-300', code: 'text-brand-800' },
+  { bg: 'bg-brand-50 dark:bg-brand/15', code: 'text-brand dark:text-brand-300' },
 ];
 
 const STATUS: Record<Order['status'], { label: string; cls: string }> = {
   pending: { label: 'Pending', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
-  processing: { label: 'In progress', cls: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' },
+  processing: { label: 'In progress', cls: 'bg-brand/10 text-brand dark:text-brand-300' },
   completed: { label: 'Ticket sent', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
   cancelled: { label: 'Refunded', cls: 'bg-zinc-500/10 text-zinc-500' },
 };
@@ -242,13 +242,14 @@ export const FlightBooking: React.FC = () => {
   return (
     <div className="pb-10">
       {/* ---------- hero + search ---------- */}
-      <div className="bg-gradient-to-b from-sky-400 via-sky-300/70 to-transparent px-4 pb-10 pt-6 dark:from-sky-700 dark:via-sky-900/40 sm:px-6 lg:px-8">
-        <h1 className="flex items-center gap-2 text-2xl font-black tracking-tight text-white sm:text-3xl">
+      <div className="relative overflow-hidden bg-gradient-to-b from-brand-600 via-brand-400/80 to-transparent px-4 pb-10 pt-6 dark:from-brand-800 dark:via-brand-700/40 sm:px-6 lg:px-8">
+        <span className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
+        <h1 className="relative flex items-center gap-2 text-2xl font-black tracking-tight text-white sm:text-3xl">
           <PlaneTakeoff className="h-7 w-7" /> Book a flight
         </h1>
-        <p className="mt-1 text-sm text-white/90">Search, pay from your wallet, and get your ticket as a PDF in your email once it’s approved.</p>
+        <p className="relative mt-1 text-sm text-white/90">Search, pay from your wallet, and get your ticket as a PDF in your email once it’s approved.</p>
 
-        <div ref={formRef} className="mt-5 rounded-3xl bg-white p-4 shadow-xl shadow-sky-900/10 dark:bg-[#111113] sm:p-5">
+        <div ref={formRef} className="relative mt-5 rounded-3xl bg-white p-4 shadow-xl shadow-brand-800/15 dark:bg-[#111113] sm:p-5">
           <div className="mb-4 flex gap-2">
             {(['return', 'one_way'] as const).map((t) => (
               <button
@@ -259,7 +260,7 @@ export const FlightBooking: React.FC = () => {
                   setStep(1);
                 }}
                 className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
-                  trip === t ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900' : 'border border-zinc-200 text-zinc-800 dark:border-white/10 dark:text-zinc-200'
+                  trip === t ? 'bg-brand text-white shadow-md shadow-brand/25' : 'border border-zinc-200 text-zinc-800 hover:border-brand/40 dark:border-white/10 dark:text-zinc-200'
                 }`}
               >
                 {t === 'return' ? 'Return' : 'One way'}
@@ -283,7 +284,7 @@ export const FlightBooking: React.FC = () => {
                 <div className="absolute left-0 right-0 z-30 mt-2 max-h-72 overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-[#18181b]">
                   {items === null ? (
                     <p className="flex justify-center py-4">
-                      <Loader2 className="h-4 w-4 animate-spin text-sky-500" />
+                      <Loader2 className="h-4 w-4 animate-spin text-brand" />
                     </p>
                   ) : items.length === 0 ? (
                     <p className="px-3 py-4 text-center text-xs text-zinc-500">No destinations yet. Please check back later.</p>
@@ -293,9 +294,9 @@ export const FlightBooking: React.FC = () => {
                         key={d.id}
                         type="button"
                         onClick={() => pickDestination(d)}
-                        className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-sky-50 dark:hover:bg-white/5 ${d.id === toId ? 'bg-sky-50 dark:bg-white/5' : ''}`}
+                        className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-brand-50 dark:hover:bg-white/5 ${d.id === toId ? 'bg-brand-50 dark:bg-white/5' : ''}`}
                       >
-                        <span className="w-10 shrink-0 font-bold text-sky-600 dark:text-sky-400">{d.code}</span>
+                        <span className="w-10 shrink-0 font-bold text-brand dark:text-brand-300">{d.code}</span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-semibold text-zinc-900 dark:text-white">{d.name}</span>
                           {d.subtitle && <span className="block truncate text-[11px] text-zinc-500">{d.subtitle}</span>}
@@ -329,7 +330,7 @@ export const FlightBooking: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setTravOpen((v) => !v)}
-                className={`${box} flex items-center justify-between text-left ${travOpen ? 'border-sky-400 ring-2 ring-sky-400/20' : ''}`}
+                className={`${box} flex items-center justify-between text-left ${travOpen ? 'border-brand ring-2 ring-brand/20' : ''}`}
               >
                 <span className="truncate">
                   {count} traveller{count > 1 ? 's' : ''} · {cabinInfo.short}
@@ -366,8 +367,8 @@ export const FlightBooking: React.FC = () => {
               )}
             </div>
 
-            <button type="button" onClick={search} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-zinc-900 px-6 text-sm font-semibold text-white active:scale-[0.98] dark:bg-white dark:text-zinc-900 sm:col-span-2 lg:col-span-1">
-              Search flights <ArrowRight className="h-4 w-4 text-lime-300 dark:text-lime-600" />
+            <button type="button" onClick={search} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 text-sm font-semibold text-white shadow-lg shadow-brand/25 transition hover:bg-brand-600 active:scale-[0.98] sm:col-span-2 lg:col-span-1">
+              Search flights <ArrowRight className="h-4 w-4" />
             </button>
           </div>
 
@@ -419,8 +420,8 @@ export const FlightBooking: React.FC = () => {
                 </label>
               </div>
 
-              <div className="space-y-3 rounded-2xl bg-zinc-50 p-4 dark:bg-white/[0.03]">
-                <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">Your trip</p>
+              <div className="space-y-3 rounded-2xl border border-brand/15 bg-brand-50 p-4 dark:border-brand/25 dark:bg-brand/10">
+                <p className="text-xs font-bold uppercase tracking-wider text-brand dark:text-brand-300">Your trip</p>
                 <p className="text-base font-bold text-zinc-900 dark:text-white">
                   {from.trim()} → {dest.name} ({dest.code})
                 </p>
@@ -436,7 +437,7 @@ export const FlightBooking: React.FC = () => {
                     {naira(unit)} × {count} traveller{count > 1 ? 's' : ''}
                   </p>
                 </div>
-                <div className="flex items-end justify-between border-t border-zinc-200 pt-3 dark:border-white/10">
+                <div className="flex items-end justify-between border-t border-brand/15 pt-3 dark:border-white/10">
                   <span className="text-sm text-zinc-500">Total</span>
                   <span className="text-2xl font-black text-zinc-900 dark:text-white">{naira(total)}</span>
                 </div>
@@ -455,10 +456,10 @@ export const FlightBooking: React.FC = () => {
                     <AlertCircle className="h-4 w-4 shrink-0" /> {payErr}
                   </p>
                 )}
-                <button type="submit" disabled={busy || short} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 text-sm font-semibold text-white active:scale-[0.98] disabled:opacity-40 dark:bg-white dark:text-zinc-900">
+                <button type="submit" disabled={busy || short} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-semibold text-white shadow-lg shadow-brand/25 transition hover:bg-brand-600 active:scale-[0.98] disabled:opacity-40 disabled:shadow-none">
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Pay {naira(total)} & book
                 </button>
-                <button type="button" onClick={() => setStep(1)} className="w-full text-center text-xs font-semibold text-zinc-500">
+                <button type="button" onClick={() => setStep(1)} className="w-full text-center text-xs font-semibold text-brand dark:text-brand-300">
                   Change search
                 </button>
                 <p className="text-[11px] leading-relaxed text-zinc-500">
@@ -474,7 +475,7 @@ export const FlightBooking: React.FC = () => {
           <h2 className="mb-4 text-3xl font-medium tracking-tight text-zinc-900 dark:text-white sm:text-4xl">Popular destinations.</h2>
           {items === null ? (
             <div className="flex justify-center py-10">
-              <Loader2 className="h-6 w-6 animate-spin text-sky-500" />
+              <Loader2 className="h-6 w-6 animate-spin text-brand" />
             </div>
           ) : items.length === 0 ? (
             <div className={`${card} py-10 text-center text-sm text-zinc-500`}>No destinations are available right now. Please check back later.</div>
@@ -491,19 +492,19 @@ export const FlightBooking: React.FC = () => {
                       formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }}
                     className={`group overflow-hidden rounded-2xl border bg-white text-left transition hover:-translate-y-0.5 hover:shadow-lg dark:bg-[#111113] ${
-                      d.id === toId ? 'border-sky-400 ring-2 ring-sky-400/30' : 'border-zinc-200 dark:border-white/10'
+                      d.id === toId ? 'border-brand ring-2 ring-brand/30' : 'border-zinc-200 hover:border-brand/40 dark:border-white/10'
                     }`}
                   >
-                    <div className={`relative flex h-28 items-end p-4 sm:h-36 ${d.imageUrl ? 'bg-zinc-900' : t.bg}`}>
+                    <div className={`relative flex h-28 items-end p-4 sm:h-36 ${d.imageUrl ? 'bg-brand-800' : t.bg}`}>
                       {d.imageUrl && <img src={photoUrl(d.imageUrl)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-70" />}
                       <span className={`relative text-4xl font-medium tracking-tight sm:text-5xl ${d.imageUrl ? 'text-white' : t.code}`}>{d.code}</span>
                     </div>
                     <div className="flex items-center justify-between gap-2 p-4">
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-medium text-zinc-900 dark:text-white">{d.name}</span>
-                        <span className="block truncate text-xs text-zinc-500">from {naira(cheapest(d))}</span>
+                        <span className="block truncate text-xs font-semibold text-brand dark:text-brand-300">from {naira(cheapest(d))}</span>
                       </span>
-                      <ArrowRight className="h-4 w-4 shrink-0 text-zinc-700 transition group-hover:translate-x-0.5 dark:text-zinc-300" />
+                      <ArrowRight className="h-4 w-4 shrink-0 text-brand transition group-hover:translate-x-0.5 dark:text-brand-300" />
                     </div>
                   </button>
                 );
@@ -523,7 +524,7 @@ export const FlightBooking: React.FC = () => {
                 return (
                   <div key={o.id} className="py-3">
                     <button type="button" onClick={() => setOpenOrder(open ? null : o.id)} className="flex w-full items-center gap-3 text-left">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
                         <PlaneTakeoff className="h-5 w-5" />
                       </span>
                       <span className="min-w-0 flex-1">
@@ -543,7 +544,7 @@ export const FlightBooking: React.FC = () => {
                           </div>
                         ))}
                         {o.note && (
-                          <div className="mt-2 rounded-xl bg-sky-500/10 px-3 py-2 text-sky-700 dark:text-sky-300">
+                          <div className="mt-2 rounded-xl bg-brand/10 px-3 py-2 text-brand dark:text-brand-300">
                             <span className="font-bold">Update: </span>
                             {o.note}
                           </div>
