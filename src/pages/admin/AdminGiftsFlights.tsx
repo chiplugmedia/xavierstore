@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, Cpu, Gift, ImagePlus, Loader2, Pencil, PlaneTakeoff, Plus, Save, Search, Trash2, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Cpu, FileText, Gift, ImagePlus, Loader2, Mail, Pencil, PlaneTakeoff, Plus, Save, Search, Send, Trash2, X } from 'lucide-react';
 import { adminCatalogService, photoUrl } from '../../services/api';
 
 /**
- * Admin → Gifts & Flights
- *  - Catalogue: the gifts / flight offers users can buy (price is what the wallet is charged).
- *  - Orders: move them to In progress → Completed (with a note the user sees, e.g. a ticket number),
- *    or Cancel, which refunds the wallet.
+ * Admin → Gifts, Flights & eSIM
+ *  - Catalogue: gifts, and eSIM / flight products (image, price, the order form buyers fill in).
+ *  - Gift orders: In progress → Completed (with a note), or Cancel, which refunds the wallet.
+ *  - eSIM / flight orders stay Pending until approved: "Approve & send email" emails the buyer a custom
+ *    message (flights: with the ticket PDF) and marks the order delivered. Cancel refunds the wallet.
  */
 
 type Kind = 'gift' | 'flight' | 'esim';
@@ -59,7 +60,7 @@ const when = (s: string) => {
 };
 
 const STATUS: Record<string, { label: string; cls: string }> = {
-  pending: { label: 'New', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
+  pending: { label: 'Pending', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
   processing: { label: 'In progress', cls: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' },
   completed: { label: 'Completed', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
   cancelled: { label: 'Cancelled · refunded', cls: 'bg-zinc-500/10 text-zinc-500' },
@@ -69,11 +70,14 @@ const blank = (kind: Kind) => ({
   id: 0,
   name: '',
   description: '',
-  category: kind === 'flight' ? 'Economy' : kind === 'esim' ? 'eSIM' : '',
+  category: kind === 'esim' ? 'eSIM' : '',
   imageUrl: '',
   subtitle: '',
   delivery: kind === 'esim' ? 'Within 24 hours' : '',
   fields: kind === 'esim' ? [{ label: 'Email', type: 'email', required: true }] : [],
+  // flights: a destination with its airport code and a one-way fare per traveller for each cabin
+  code: '',
+  fares: { premium: '', business: '', first: '' },
   from: '',
   to: '',
   trip: 'one_way',
@@ -85,7 +89,15 @@ const blank = (kind: Kind) => ({
 /* ------------------------------ item editor ------------------------------ */
 
 const ItemEditor: React.FC<{ kind: Kind; item: any; onClose: () => void; onSaved: (m: string) => void }> = ({ kind, item, onClose, onSaved }) => {
-  const [f, setF] = useState<any>({ ...item, price: item.price === '' ? '' : String(item.price) });
+  const [f, setF] = useState<any>({
+    ...item,
+    price: item.price === '' ? '' : String(item.price),
+    fares: {
+      premium: item.fares?.premium ? String(item.fares.premium) : '',
+      business: item.fares?.business ? String(item.fares.business) : '',
+      first: item.fares?.first ? String(item.fares.first) : '',
+    },
+  });
   const [photo, setPhoto] = useState(''); // new photo as a data URL, '' = keep the current one
   const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -109,17 +121,19 @@ const ItemEditor: React.FC<{ kind: Kind; item: any; onClose: () => void; onSaved
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF((s: any) => ({ ...s, [k]: e.target.value }));
   const isGift = kind === 'gift';
   const isEsim = kind === 'esim';
-  const hasPhoto = kind !== 'flight';
+  const isFlight = kind === 'flight';
+  const isForm = isEsim; // eSIM: product image + admin-built order form
+  const hasPhoto = true; // optional for flights (cards show the airport code)
   const fields: Field[] = Array.isArray(f.fields) ? f.fields : [];
   const setFields = (next: Field[]) => setF((s: any) => ({ ...s, fields: next }));
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (hasPhoto && !preview) {
-      setErr(isEsim ? 'Upload a product image.' : 'Upload a photo of the gift.');
+    if (!isFlight && !preview) {
+      setErr(isForm ? 'Upload a product image.' : 'Upload a photo of the gift.');
       return;
     }
-    if (isEsim && fields.some((x) => !x.label.trim())) {
+    if (isForm && fields.some((x) => !x.label.trim())) {
       setErr('Give every field a name, or remove the empty ones.');
       return;
     }
@@ -133,6 +147,7 @@ const ItemEditor: React.FC<{ kind: Kind; item: any; onClose: () => void; onSaved
         imageUrl: imageUrl && !imageUrl.startsWith('/') ? imageUrl : '',
         image: photo || undefined,
         sort: Number(f.sort) || 0,
+        code: isFlight ? String(f.code || '').trim().toUpperCase() : undefined,
       });
       onSaved(r.data?.message || 'Saved.');
     } catch (e2) {
@@ -147,7 +162,7 @@ const ItemEditor: React.FC<{ kind: Kind; item: any; onClose: () => void; onSaved
       <form onSubmit={save} onClick={(e) => e.stopPropagation()} className="max-h-[92vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl dark:bg-[#111113] sm:rounded-3xl">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-black text-zinc-900 dark:text-white">
-            {isEsim ? (f.id ? 'Edit eSIM product' : 'List an eSIM product') : isGift ? (f.id ? 'Edit gift' : 'Upload a gift') : f.id ? 'Edit flight' : 'Add flight'}
+            {isEsim ? (f.id ? 'Edit eSIM product' : 'List an eSIM product') : isGift ? (f.id ? 'Edit gift' : 'Upload a gift') : f.id ? 'Edit destination' : 'Add a destination'}
           </h3>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/5">
             <X className="h-5 w-5" />
@@ -156,7 +171,7 @@ const ItemEditor: React.FC<{ kind: Kind; item: any; onClose: () => void; onSaved
 
         {hasPhoto && (
           <div>
-            <span className={label}>{isEsim ? 'Product image' : 'Gift photo'}</span>
+            <span className={label}>{isFlight ? 'Destination photo (optional)' : isForm ? 'Product image' : 'Gift photo'}</span>
             <label className="group relative flex aspect-[4/3] cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-zinc-300 bg-zinc-50 hover:border-brand dark:border-white/15 dark:bg-white/[0.03]">
               <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={pick} />
               {preview ? (
@@ -170,82 +185,111 @@ const ItemEditor: React.FC<{ kind: Kind; item: any; onClose: () => void; onSaved
                 <span className="flex flex-col items-center gap-2 text-center text-sm text-zinc-500">
                   {reading ? <Loader2 className="h-7 w-7 animate-spin text-brand" /> : <ImagePlus className="h-8 w-8 text-brand" />}
                   <span className="font-bold text-zinc-800 dark:text-zinc-200">Upload a photo</span>
-                  <span className="text-xs">JPG, PNG or WebP · shown to users</span>
+                  <span className="text-xs">{isFlight ? 'Without a photo the card shows the airport code' : 'JPG, PNG or WebP · shown to users'}</span>
                 </span>
               )}
             </label>
           </div>
         )}
 
-        {kind === 'flight' && (
-          <div className="grid grid-cols-2 gap-3">
+
+        {isFlight && (
+          <>
+            <div className="grid grid-cols-[1fr_120px] gap-3">
+              <label className="block">
+                <span className={label}>Destination city</span>
+                <input className={input} required maxLength={160} placeholder="Toronto" value={f.name} onChange={set('name')} />
+              </label>
+              <label className="block">
+                <span className={label}>Airport code</span>
+                <input
+                  className={`${input} uppercase`}
+                  required
+                  maxLength={3}
+                  placeholder="YYZ"
+                  value={f.code || ''}
+                  onChange={(e) => setF((s: any) => ({ ...s, code: e.target.value.replace(/[^a-z]/gi, '').toUpperCase() }))}
+                />
+              </label>
+            </div>
             <label className="block">
-              <span className={label}>From</span>
-              <input className={input} required maxLength={80} placeholder="Lagos (LOS)" value={f.from} onChange={set('from')} />
+              <span className={label}>Country or note (optional)</span>
+              <input className={input} maxLength={160} placeholder="Canada" value={f.subtitle || ''} onChange={set('subtitle')} />
             </label>
-            <label className="block">
-              <span className={label}>To</span>
-              <input className={input} required maxLength={80} placeholder="Abuja (ABV)" value={f.to} onChange={set('to')} />
-            </label>
-          </div>
+            <div>
+              <span className={label}>One-way fare per traveller (₦)</span>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="mb-1 block text-[11px] text-zinc-500">Economy Class *</span>
+                  <input className={input} required inputMode="decimal" value={f.price} onChange={set('price')} />
+                </label>
+                {(
+                  [
+                    ['premium', 'Premium Economy'],
+                    ['business', 'Business Class'],
+                    ['first', 'First Class'],
+                  ] as const
+                ).map(([k, t]) => (
+                  <label key={k} className="block">
+                    <span className="mb-1 block text-[11px] text-zinc-500">{t}</span>
+                    <input
+                      className={input}
+                      inputMode="decimal"
+                      placeholder="Not offered"
+                      value={f.fares?.[k] || ''}
+                      onChange={(e) => setF((s: any) => ({ ...s, fares: { ...s.fares, [k]: e.target.value } }))}
+                    />
+                  </label>
+                ))}
+              </div>
+              <span className="mt-1 block text-[11px] text-zinc-500">
+                Leave a cabin empty if you don’t sell it. A return trip is charged at 2 × the one-way fare, times the number of travellers.
+              </span>
+            </div>
+          </>
         )}
 
+        {!isFlight && (
         <label className="block">
-          <span className={label}>{isEsim ? 'Product name' : isGift ? 'Gift name' : 'Airline'}</span>
+          <span className={label}>{isGift ? 'Gift name' : 'Product name'}</span>
           <input
             className={input}
             required
             maxLength={160}
-            placeholder={isEsim ? 'TMobile eSIM' : isGift ? 'Red roses & chocolate box' : 'Air Peace'}
+            placeholder={isEsim ? 'TMobile eSIM' : 'Red roses & chocolate box'}
             value={f.name}
             onChange={set('name')}
           />
         </label>
+        )}
 
-        {isEsim && (
+        {isForm && (
           <label className="block">
             <span className={label}>Subtitle (optional)</span>
             <input className={input} maxLength={160} placeholder="Instant TMobile eSIM" value={f.subtitle || ''} onChange={set('subtitle')} />
           </label>
         )}
 
+        {!isFlight && (
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className={label}>{kind === 'flight' ? 'Cabin' : 'Category'}</span>
-            {kind !== 'flight' ? (
-              <input className={input} maxLength={60} placeholder={isEsim ? 'eSIM' : 'Flowers, Cakes, Hampers…'} value={f.category} onChange={set('category')} />
-            ) : (
-              <select className={input} value={f.category} onChange={set('category')}>
-                {['Economy', 'Premium economy', 'Business', 'First'].map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            )}
+            <span className={label}>Category</span>
+            <input
+              className={input}
+              maxLength={60}
+              placeholder={isEsim ? 'eSIM' : 'Flowers, Cakes, Hampers…'}
+              value={f.category}
+              onChange={set('category')}
+            />
           </label>
-          {kind !== 'flight' ? (
-            <label className="block">
-              <span className={label}>Price (₦)</span>
-              <input className={input} required inputMode="decimal" value={f.price} onChange={set('price')} />
-            </label>
-          ) : (
-            <label className="block">
-              <span className={label}>Trip</span>
-              <select className={input} value={f.trip} onChange={set('trip')}>
-                <option value="one_way">One way</option>
-                <option value="return">Return</option>
-              </select>
-            </label>
-          )}
-        </div>
-
-        {kind === 'flight' && (
           <label className="block">
-            <span className={label}>Price per passenger (₦)</span>
+            <span className={label}>Price (₦)</span>
             <input className={input} required inputMode="decimal" value={f.price} onChange={set('price')} />
           </label>
+        </div>
         )}
 
-        {isEsim && (
+        {isForm && (
           <>
             <label className="block">
               <span className={label}>Delivery time</span>
@@ -299,7 +343,7 @@ const ItemEditor: React.FC<{ kind: Kind; item: any; onClose: () => void; onSaved
                   </button>
                 )}
               </div>
-              <span className="mt-1 block text-[11px] text-zinc-500">Shown on the product page, in this order. Example: Email, IMEI, EID, ZIP code.</span>
+              <span className="mt-1 block text-[11px] text-zinc-500">Shown on the product page, in this order. Example: Email, IMEI, EID, ZIP code. An Email field is used as the address you deliver to.</span>
             </div>
           </>
         )}
@@ -309,7 +353,7 @@ const ItemEditor: React.FC<{ kind: Kind; item: any; onClose: () => void; onSaved
           <textarea
             className={`${input} min-h-[70px] resize-y`}
             maxLength={500}
-            placeholder={isEsim ? 'What the buyer gets, how it is delivered…' : isGift ? 'What’s included, delivery areas…' : 'Baggage allowance, daily departures…'}
+            placeholder={isEsim ? 'What the buyer gets, how it is delivered…' : isGift ? 'What’s included, delivery areas…' : 'Airlines you book, baggage allowance… (for your reference)'}
             value={f.description}
             onChange={set('description')}
           />
@@ -339,12 +383,138 @@ const ItemEditor: React.FC<{ kind: Kind; item: any; onClose: () => void; onSaved
   );
 };
 
+/* ------------------------------ approve & send email ------------------------------ */
+
+const MAX_PDF = 8 * 1024 * 1024;
+const readFile = (file: File) =>
+  new Promise<string>((ok, bad) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result));
+    r.onerror = () => bad(new Error('Could not read that file.'));
+    r.readAsDataURL(file);
+  });
+
+const ApproveModal: React.FC<{ kind: Kind; o: any; onClose: () => void; onDone: (m: Msg) => void }> = ({ kind, o, onClose, onDone }) => {
+  const isFlight = kind === 'flight';
+  const name = o.firstName || o.username;
+  const [to, setTo] = useState(o.suggestedEmail || o.userEmail || '');
+  const [subject, setSubject] = useState(isFlight ? `Your flight ticket: ${o.itemName}` : `Your eSIM is ready: ${o.itemName}`);
+  const [message, setMessage] = useState(
+    isFlight
+      ? `Hello ${name},\n\nYour flight ticket for ${o.itemName} (order ${o.ref}) is attached to this email as a PDF.\n\nPlease check the passenger details and travel date, and carry a valid ID to the airport.\n\nSafe travels!`
+      : `Hello ${name},\n\nYour eSIM for ${o.itemName} (order ${o.ref}) is ready.\n\n[Paste the activation details here: QR code link, SM-DP+ address, activation code…]\n\nTo install: Settings → Mobile data → Add eSIM.\n\nEnjoy!`
+  );
+  const [pdf, setPdf] = useState<{ data: string; name: string; size: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setErr('');
+    if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) return setErr('Choose a PDF file.');
+    if (file.size > MAX_PDF) return setErr('That PDF is too large. Use one under 8 MB.');
+    try {
+      const data = (await readFile(file)).replace(/^data:[^;]*;base64,/, 'data:application/pdf;base64,');
+      setPdf({ data, name: file.name, size: file.size });
+    } catch (e2: any) {
+      setErr(e2?.message || 'Could not read that file.');
+    }
+  };
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isFlight && !pdf) return setErr('Attach the flight ticket PDF.');
+    setBusy(true);
+    setErr('');
+    try {
+      const r = await adminCatalogService.approve(kind, o.id, { to: to.trim(), subject: subject.trim(), message, pdf: pdf?.data, pdfName: pdf?.name });
+      onDone({ tone: 'ok', text: `${o.ref}: ${r.data?.message || 'Approved and emailed.'}` });
+    } catch (e2) {
+      setErr(errText(e2, 'Could not send the email.'));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onClick={busy ? undefined : onClose}>
+      <form onSubmit={send} onClick={(e) => e.stopPropagation()} className="max-h-[92vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-t-3xl bg-white p-5 dark:bg-[#111113] sm:rounded-3xl sm:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="flex items-center gap-2 text-lg font-black text-zinc-900 dark:text-white">
+              <Mail className="h-5 w-5 text-brand" /> Approve &amp; send email
+            </h3>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              {o.ref} · {o.itemName} · {o.username}. The order is marked delivered once the email is sent.
+            </p>
+          </div>
+          <button type="button" disabled={busy} onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/5">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <label className="block">
+          <span className={label}>To</span>
+          <input className={input} type="email" required maxLength={160} value={to} onChange={(e) => setTo(e.target.value)} />
+          {o.userEmail && o.userEmail !== to && (
+            <button type="button" onClick={() => setTo(o.userEmail)} className="mt-1 text-[11px] font-semibold text-brand">
+              Use account email ({o.userEmail})
+            </button>
+          )}
+        </label>
+        <label className="block">
+          <span className={label}>Subject</span>
+          <input className={input} required minLength={3} maxLength={150} value={subject} onChange={(e) => setSubject(e.target.value)} />
+        </label>
+        <label className="block">
+          <span className={label}>Message</span>
+          <textarea className={`${input} min-h-[180px] resize-y`} required minLength={5} maxLength={8000} value={message} onChange={(e) => setMessage(e.target.value)} />
+          <span className="mt-1 block text-[11px] text-zinc-500">Sent inside your branded email layout. Line breaks are kept.</span>
+        </label>
+
+        <div>
+          <span className={label}>{isFlight ? 'Ticket PDF (required)' : 'PDF attachment (optional)'}</span>
+          {pdf ? (
+            <div className="flex items-center gap-3 rounded-xl border border-zinc-200 p-3 dark:border-white/10">
+              <FileText className="h-5 w-5 shrink-0 text-rose-500" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-bold text-zinc-900 dark:text-white">{pdf.name}</span>
+                <span className="block text-[11px] text-zinc-500">{(pdf.size / 1024).toFixed(0)} KB</span>
+              </span>
+              <button type="button" onClick={() => setPdf(null)} aria-label="Remove PDF" className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-500/10">
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-300 px-3 py-4 text-sm font-bold text-zinc-700 hover:border-brand dark:border-white/15 dark:text-zinc-200">
+              <FileText className="h-4 w-4" /> Choose PDF (max 8 MB)
+              <input type="file" accept="application/pdf,.pdf" className="hidden" onChange={pick} />
+            </label>
+          )}
+        </div>
+
+        {err && (
+          <p className="flex items-center gap-2 rounded-xl bg-rose-500/10 px-3 py-2.5 text-sm text-rose-700 dark:text-rose-400">
+            <AlertCircle className="h-4 w-4 shrink-0" /> {err}
+          </p>
+        )}
+        <button type="submit" disabled={busy || (isFlight && !pdf)} className={`${btn} w-full py-3`}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} {busy ? 'Sending…' : 'Send email & approve'}
+        </button>
+      </form>
+    </div>
+  );
+};
+
 /* ------------------------------ order row ------------------------------ */
 
 const OrderRow: React.FC<{ kind: Kind; o: any; onChanged: (m: Msg) => void }> = ({ kind, o, onChanged }) => {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState(o.note || '');
   const [busy, setBusy] = useState('');
+  const [approving, setApproving] = useState(false);
+  const isForm = kind !== 'gift' && Array.isArray(o.details?.fields);
   const d = o.details || {};
   const s = STATUS[o.status] || STATUS.pending;
   const done = o.status === 'completed' || o.status === 'cancelled';
@@ -363,7 +533,7 @@ const OrderRow: React.FC<{ kind: Kind; o: any; onChanged: (m: Msg) => void }> = 
   };
 
   const rows: [string, string][] =
-    kind === 'esim'
+    isForm
       ? (Array.isArray(d.fields) ? d.fields : []).map((x: any) => [String(x.label), String(x.value)] as [string, string])
       : kind === 'gift'
       ? [
@@ -408,7 +578,21 @@ const OrderRow: React.FC<{ kind: Kind; o: any; onChanged: (m: Msg) => void }> = 
               </div>
             ))}
           </div>
-          {!done ? (
+          {!done && isForm ? (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={!!busy} onClick={() => setApproving(true)} className={`${btn} !px-3 !py-2 text-xs`}>
+                <Send className="h-3.5 w-3.5" /> Approve &amp; send email
+              </button>
+              {o.status === 'pending' && (
+                <button type="button" disabled={!!busy} onClick={() => act('processing')} className={btnGhost}>
+                  {busy === 'processing' && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Mark in progress
+                </button>
+              )}
+              <button type="button" disabled={!!busy} onClick={() => act('cancelled')} className={`${btnGhost} border-rose-500/40 text-rose-600 dark:text-rose-400`}>
+                {busy === 'cancelled' && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Cancel &amp; refund
+              </button>
+            </div>
+          ) : !done ? (
             <>
               <label className="block">
                 <span className={label}>Note for the user</span>
@@ -441,9 +625,29 @@ const OrderRow: React.FC<{ kind: Kind; o: any; onChanged: (m: Msg) => void }> = 
               </div>
             </>
           ) : (
-            o.note && <p className="text-sm text-zinc-600 dark:text-zinc-300">Note: {o.note}</p>
+            <>
+              {o.deliveredTo && (
+                <p className="flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-400">
+                  <Mail className="h-4 w-4" /> Emailed to {o.deliveredTo}
+                  {o.deliveredAt ? ` · ${when(o.deliveredAt)}` : ''}
+                  {o.deliveryFile ? ` · ${o.deliveryFile}` : ''}
+                </p>
+              )}
+              {o.note && <p className="text-sm text-zinc-600 dark:text-zinc-300">Note: {o.note}</p>}
+            </>
           )}
         </div>
+      )}
+      {approving && (
+        <ApproveModal
+          kind={kind}
+          o={o}
+          onClose={() => setApproving(false)}
+          onDone={(m) => {
+            setApproving(false);
+            onChanged(m);
+          }}
+        />
       )}
     </div>
   );
@@ -578,9 +782,9 @@ export const AdminGiftsFlights: React.FC = () => {
 
           <div className={card}>
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-900 dark:text-white">{kind === 'gift' ? 'Your gifts' : kind === 'esim' ? 'Your eSIM products' : 'Flights on sale'}</h2>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-900 dark:text-white">{kind === 'gift' ? 'Your gifts' : kind === 'esim' ? 'Your eSIM products' : 'Flight destinations'}</h2>
               <button type="button" onClick={() => setEditing(blank(kind))} className={btn}>
-                <Plus className="h-4 w-4" /> {kind === 'gift' ? 'Upload gift' : kind === 'esim' ? 'List product' : 'Add flight'}
+                <Plus className="h-4 w-4" /> {kind === 'gift' ? 'Upload gift' : kind === 'flight' ? 'Add destination' : 'List product'}
               </button>
             </div>
             {data.items.length === 0 ? (
@@ -589,24 +793,29 @@ export const AdminGiftsFlights: React.FC = () => {
                   ? 'No gifts yet. Upload your first gift with a photo and price, and users can start sending it.'
                   : kind === 'esim'
                     ? 'No eSIM products yet. List your first one with an image, price and the details buyers must fill in.'
-                    : 'No flights yet. Add your first route so users can book it.'}
+                    : 'No destinations yet. Add a city with its airport code and fares; users then search and book flights to it.'}
               </p>
             ) : (
               <div className="divide-y divide-zinc-100 dark:divide-white/5">
                 {data.items.map((it: any) => (
                   <div key={it.id} className="flex items-center gap-3 py-3">
-                    {kind !== 'flight' && (
-                      <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand/10">
-                        {it.imageUrl ? <img src={photoUrl(it.imageUrl)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Gift className="h-5 w-5 text-brand" />}
-                      </span>
-                    )}
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand/10">
+                      {it.imageUrl ? <img src={photoUrl(it.imageUrl)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Icon className="h-5 w-5 text-brand" />}
+                    </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-bold text-zinc-900 dark:text-white">
-                        {kind !== 'flight' ? it.name : `${it.from} → ${it.to}`}
+                        {kind === 'flight' ? `${it.name}${it.code ? ` (${it.code})` : ''}` : it.name}
                         {!it.active && <span className="ml-2 rounded-full bg-zinc-500/10 px-2 py-0.5 text-[10px] font-bold uppercase text-zinc-500">Hidden</span>}
                       </span>
                       <span className="block truncate text-xs text-zinc-500">
-                        {kind === 'esim'
+                        {kind === 'flight'
+                          ? it.code
+                            ? `${[['Economy', it.fares?.economy], ['Premium', it.fares?.premium], ['Business', it.fares?.business], ['First', it.fares?.first]]
+                                .filter(([, v]) => Number(v) > 0)
+                                .map(([k, v]) => `${k} ${naira(v)}`)
+                                .join(' · ')}`
+                            : 'Old flight listing: edit it to add an airport code'
+                          : kind === 'esim'
                           ? `${it.fields?.length || 0} field${it.fields?.length === 1 ? '' : 's'} · ${it.delivery || 'No delivery time'}`
                           : kind === 'gift'
                           ? it.category || 'No category'

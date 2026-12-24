@@ -40,10 +40,9 @@ import { BuyNumber } from './pages/dashboard/BuyNumber';
 import { AdminNumbers } from './pages/admin/AdminNumbers';
 import { PayBills } from './pages/dashboard/PayBills';
 import { AdminEsim } from './pages/admin/AdminEsim';
-import { Gifts, Flights } from './pages/dashboard/GiftsFlights';
-import { WhatsAppService } from './components/common/ServiceLink';
-import { PlaneTakeoff } from 'lucide-react';
-import { EsimStore } from './pages/dashboard/EsimStore';
+import { Gifts } from './pages/dashboard/GiftsFlights';
+import { EsimStore } from './pages/dashboard/ProductStore';
+import { FlightBooking } from './pages/dashboard/FlightBooking';
 import { AdminGiftsFlights } from './pages/admin/AdminGiftsFlights';
 import { Verification } from './pages/dashboard/Verification';
 import { AdminVerification } from './pages/admin/AdminVerification';
@@ -157,12 +156,12 @@ export const App: React.FC = () => {
               <Route path="buy-account" element={<BuyAccount />} />
               <Route path="buy-number" element={<BuyNumber />} />
               <Route path="pay-bills" element={<PayBills />} />
-              {/* eSIM: products listed by the admin (Admin → Gifts, Flights & eSIM → eSIM) */}
+              {/* eSIM: products listed by the admin (Admin → Gifts, Flights & eSIM → eSIM), delivered by email on approval */}
               <Route path="esim" element={<EsimStore />} />
               <Route path="esim/:id" element={<EsimStore />} />
-              {/* Flight Tickets: a WhatsApp chat with Customer Support 2 when that number is set */}
               <Route path="gifts" element={<Gifts />} />
-              <Route path="flights" element={<WhatsAppService path="/dashboard/flights" title="Flight Tickets" icon={PlaneTakeoff}><Flights /></WhatsAppService>} />
+              {/* Flight Tickets: search (trip, from, to, dates, travellers, cabin) → traveller names → pay; ticket PDF emailed on approval */}
+              <Route path="flights" element={<FlightBooking />} />
               <Route path="verification" element={<Verification />} />
               <Route path="voice-notes" element={<VoiceNotes />} />
               <Route path="orders" element={<Orders />} />

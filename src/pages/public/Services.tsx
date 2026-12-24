@@ -44,7 +44,7 @@ const EsimInfo: React.FC = () => {
         {[
           'Choose an eSIM and pay from your wallet',
           'Fill in the details it needs, like your email and IMEI',
-          'Our team delivers it, usually within a few hours',
+          'Our team approves it and sends your eSIM to your email',
           'Track your order in your dashboard, with a refund if we can’t deliver',
         ].map((t) => (
           <li key={t} className="flex gap-2.5">
@@ -86,10 +86,10 @@ const INFO: Record<'gifts' | 'flights', { title: string; points: string[]; cta: 
   flights: {
     title: 'Book your next trip from your wallet',
     points: [
-      'Local and international routes with clear prices per passenger',
-      'Choose one way or return, your dates and up to 9 passengers',
-      'Pay from your wallet: no card needed',
-      'Your ticket details appear in your dashboard once issued, with a full refund if we can’t book it',
+      'Local and international flights with clear prices',
+      'Fill in the passenger details and pay from your wallet: no card needed',
+      'Once approved, your ticket is emailed to you as a PDF',
+      'Track the booking in your dashboard, with a full refund if we can’t book it',
     ],
     cta: 'See flights',
     to: '/dashboard/flights',

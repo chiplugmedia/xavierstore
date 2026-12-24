@@ -2,15 +2,14 @@ import { useEffect, useState } from 'react';
 import { brandingService } from '../services/api';
 
 /**
- * Flight Tickets are handled on WhatsApp: their buttons open a chat with
+ * Services listed in WHATSAPP_SERVICES open a WhatsApp chat with
  * "Customer Support 2" (Admin → Settings → Site Settings, served as site.phone by
  * GET /api/public/branding). No number set → the buttons keep opening the in-app pages.
  */
 
 /** Pages whose buttons open WhatsApp instead, with the message the chat starts with */
 export const WHATSAPP_SERVICES: Record<string, string> = {
-  '/dashboard/flights': 'Hello, I would like to book a flight ticket.',
-  '/services/flights': 'Hello, I would like to book a flight ticket.',
+  // none right now: eSIM and Flight Tickets are sold in the dashboard. Add a path here to send its buttons to WhatsApp.
 };
 
 /** "0803 123 4567" → "2348031234567", "+44 7700 900123" → "447700900123"; '' if it isn't a phone number */

@@ -383,6 +383,9 @@ export const adminCatalogService = {
   deleteItem: (kind: AdminCatalogKind, id: number) => api.post('/admin/gifts-flights', { kind, action: 'deleteItem', id }),
   updateOrder: (kind: AdminCatalogKind, id: number, status: string, note?: string) =>
     api.post('/admin/gifts-flights', { kind, action: 'order', id, status, note }),
+  /** eSIM / flight: email the buyer (custom subject + message, optional PDF as a data URL), then mark delivered */
+  approve: (kind: AdminCatalogKind, id: number, data: { to: string; subject: string; message: string; pdf?: string; pdfName?: string }) =>
+    api.post('/admin/gifts-flights', { kind, action: 'approve', id, ...data }, { timeout: 90000 }),
 };
 export const verificationService = {
   packages: () => api.get('/verification'),

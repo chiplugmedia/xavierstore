@@ -1,15 +1,51 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { AlertCircle, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Cpu, Loader2, Minus, Plus, Share2, ShieldCheck, Smartphone, Wallet, Zap } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Cpu, Loader2, Mail, Minus, Plus, PlaneTakeoff, Share2, ShieldCheck, Smartphone, Wallet, Zap } from 'lucide-react';
 import { catalogService, dashboardService, photoUrl } from '../../services/api';
 import { useSiteName } from '../../components/brand/BrandLogo';
 
 /**
- * Dashboard → eSIM: products listed by the admin (Admin → Gifts, Flights & eSIM → eSIM).
- *  /dashboard/esim      products + the user's eSIM orders
- *  /dashboard/esim/:id  product page: image, details, the admin's order form, total, Buy now (wallet)
- * Orders are fulfilled by the team; the admin's note (e.g. "QR code sent to your email") shows on the order.
+ * Dashboard → eSIM and Flight Tickets: products listed by the admin (Admin → Gifts, Flights & eSIM).
+ *  /dashboard/<esim|flights>      products + the user's orders
+ *  /dashboard/<esim|flights>/:id  product page: image, details, the admin's order form, total, Buy now (wallet)
+ * A paid order shows Pending until an admin approves it; approving emails the user the eSIM / ticket
+ * (flights come with a PDF), and the order then shows Delivered with the address it went to.
  */
+
+type StoreKind = 'esim' | 'flights';
+const STORES: Record<
+  StoreKind,
+  { title: string; icon: React.ElementType; base: string; plural: string; crumb: string; intro: string; ordersTitle: string; listTitle: string; badge: string; check: string; empty: string; gone: string }
+> = {
+  esim: {
+    title: 'eSIM',
+    icon: Cpu,
+    base: '/dashboard/esim',
+    plural: 'eSIMs',
+    crumb: 'eSIMs',
+    intro: 'Pick an eSIM, fill in your details and pay from your wallet. Once our team approves it, your eSIM is sent to your email.',
+    ordersTitle: 'My eSIM orders',
+    listTitle: 'Choose an eSIM',
+    badge: 'Delivered to your email',
+    check: 'Make sure your phone supports eSIM before you buy',
+    empty: 'No eSIMs are available right now. Please check back later.',
+    gone: 'This eSIM is no longer available.',
+  },
+  flights: {
+    title: 'Flight Tickets',
+    icon: PlaneTakeoff,
+    base: '/dashboard/flights',
+    plural: 'flights',
+    crumb: 'Flights',
+    intro: 'Choose a flight, fill in the passenger details and pay from your wallet. Once our team approves it, your ticket (PDF) is sent to your email.',
+    ordersTitle: 'My flight bookings',
+    listTitle: 'Choose a flight',
+    badge: 'Ticket sent by email',
+    check: 'Enter names exactly as they appear on the passenger’s ID',
+    empty: 'No flights are available right now. Please check back later.',
+    gone: 'This flight is no longer available.',
+  },
+};
 
 type Field = { label: string; type: 'text' | 'email' | 'number' | 'tel'; required: boolean };
 type Product = {
@@ -34,6 +70,9 @@ type Order = {
   note: string;
   refunded: boolean;
   createdAt: string;
+  deliveredTo?: string;
+  deliveredAt?: string | null;
+  deliveryFile?: string;
 };
 type Msg = { tone: 'ok' | 'err'; text: string } | null;
 
@@ -49,7 +88,7 @@ const fieldCls =
   'w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3.5 text-sm text-zinc-900 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15 dark:border-white/10 dark:bg-white/[0.03] dark:text-white';
 
 const STATUS: Record<Order['status'], { label: string; cls: string }> = {
-  pending: { label: 'Received', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
+  pending: { label: 'Pending', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
   processing: { label: 'In progress', cls: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' },
   completed: { label: 'Delivered', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
   cancelled: { label: 'Refunded', cls: 'bg-zinc-500/10 text-zinc-500' },
@@ -72,8 +111,10 @@ const inputMode = (t: Field['type']) => (t === 'number' ? 'numeric' : t === 'tel
 
 /* ------------------------------ product page ------------------------------ */
 
-const ProductView: React.FC<{ p: Product; balance: number | null; onBought: (text: string) => void }> = ({ p, balance, onBought }) => {
+const ProductView: React.FC<{ kind: StoreKind; p: Product; balance: number | null; onBought: (text: string) => void }> = ({ kind, p, balance, onBought }) => {
   const site = useSiteName();
+  const C = STORES[kind];
+  const Icon = C.icon;
   const [values, setValues] = useState<Record<string, string>>({});
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -89,8 +130,8 @@ const ProductView: React.FC<{ p: Product; balance: number | null; onBought: (tex
     setBusy(true);
     setMsg(null);
     try {
-      const r = await catalogService.order('esim', { itemId: p.id, quantity: qty, details: { values } });
-      onBought(r.data?.message || 'eSIM ordered.');
+      const r = await catalogService.order(kind, { itemId: p.id, quantity: qty, details: { values } });
+      onBought(r.data?.message || 'Order placed.');
     } catch (err) {
       setMsg({ tone: 'err', text: errText(err, 'Could not place the order.') });
     } finally {
@@ -113,7 +154,7 @@ const ProductView: React.FC<{ p: Product; balance: number | null; onBought: (tex
   };
 
   const facts: [string, string][] = [
-    ['Category', p.category || 'eSIM'],
+    ['Category', p.category || C.title],
     ['Delivery', p.delivery || 'Within 24 hours'],
     ['Sold By', site],
   ];
@@ -123,9 +164,9 @@ const ProductView: React.FC<{ p: Product; balance: number | null; onBought: (tex
       {/* image + facts */}
       <div className="space-y-3">
         <div className="relative flex aspect-[10/9] items-center justify-center overflow-hidden rounded-[28px] bg-gradient-to-b from-[#0EA5E9] via-[#38BDF8] to-[#BAE6FD]">
-          <span className="absolute left-4 top-4 rounded-full bg-lime-300 px-3 py-1 text-[11px] font-semibold text-zinc-900">Delivered by our team</span>
+          <span className="absolute left-4 top-4 rounded-full bg-lime-300 px-3 py-1 text-[11px] font-semibold text-zinc-900">{C.badge}</span>
           <div className="flex h-[58%] w-[58%] items-center justify-center overflow-hidden rounded-2xl bg-white shadow-2xl shadow-sky-900/25">
-            {p.imageUrl ? <img src={photoUrl(p.imageUrl)} alt={p.name} className="h-full w-full object-contain p-3" /> : <Cpu className="h-16 w-16 text-brand" />}
+            {p.imageUrl ? <img src={photoUrl(p.imageUrl)} alt={p.name} className="h-full w-full object-contain p-3" /> : <Icon className="h-16 w-16 text-brand" />}
           </div>
         </div>
         <div className="grid grid-cols-3 gap-2.5">
@@ -141,7 +182,7 @@ const ProductView: React.FC<{ p: Product; balance: number | null; onBought: (tex
       {/* details + order form */}
       <form onSubmit={buy} className="min-w-0">
         <p className="flex items-center gap-1 text-[11px] font-medium uppercase tracking-wide text-brand">
-          <ChevronRight className="h-3 w-3" /> eSIMs · {p.category || 'eSIM'}
+          <ChevronRight className="h-3 w-3" /> {C.crumb} · {p.category || C.title}
         </p>
         <h1 className="mt-2 text-3xl font-black uppercase leading-tight tracking-tight text-zinc-900 dark:text-white sm:text-4xl">{p.name}</h1>
         {p.subtitle && <p className="mt-2 text-sm uppercase text-zinc-500 dark:text-zinc-400">{p.subtitle}</p>}
@@ -218,13 +259,13 @@ const ProductView: React.FC<{ p: Product; balance: number | null; onBought: (tex
 
         <ul className="mt-5 space-y-2.5 rounded-2xl bg-lime-50 px-5 py-4 text-[13px] text-zinc-800 dark:bg-lime-400/10 dark:text-zinc-200">
           <li className="flex items-center gap-3">
-            <Zap className="h-4 w-4 shrink-0" /> Our team fulfils this order, usually within a few hours
+            <Zap className="h-4 w-4 shrink-0" /> Shows as Pending until our team approves it, usually within a few hours
           </li>
           <li className="flex items-center gap-3">
-            <ShieldCheck className="h-4 w-4 shrink-0" /> Secure checkout from your wallet, refunded if we can’t deliver
+            <Mail className="h-4 w-4 shrink-0" /> Delivered to your email once approved, refunded if we can’t deliver
           </li>
           <li className="flex items-center gap-3">
-            <Smartphone className="h-4 w-4 shrink-0" /> Make sure your phone supports eSIM before you buy
+            {kind === 'esim' ? <Smartphone className="h-4 w-4 shrink-0" /> : <ShieldCheck className="h-4 w-4 shrink-0" />} {C.check}
           </li>
         </ul>
       </form>
@@ -234,7 +275,9 @@ const ProductView: React.FC<{ p: Product; balance: number | null; onBought: (tex
 
 /* ------------------------------ page ------------------------------ */
 
-export const EsimStore: React.FC = () => {
+const ProductStore: React.FC<{ kind: StoreKind }> = ({ kind }) => {
+  const C = STORES[kind];
+  const Icon = C.icon;
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -247,7 +290,7 @@ export const EsimStore: React.FC = () => {
 
   const load = useCallback(async () => {
     try {
-      const [r, st] = await Promise.all([catalogService.get('esim'), dashboardService.getStats().catch(() => null)]);
+      const [r, st] = await Promise.all([catalogService.get(kind), dashboardService.getStats().catch(() => null)]);
       // the API puts its fields at the top level: { success, items, orders }
       const d = r.data?.items ? r.data : r.data?.data || {};
       setItems(d.items || []);
@@ -256,9 +299,9 @@ export const EsimStore: React.FC = () => {
       if (s?.availableBalance !== undefined) setBalance(Number(s.availableBalance || 0));
     } catch (e) {
       setItems([]);
-      setMsg({ tone: 'err', text: errText(e, 'Could not load eSIMs.') });
+      setMsg({ tone: 'err', text: errText(e, `Could not load ${C.plural}.`) });
     }
-  }, []);
+  }, [kind, C.plural]);
 
   useEffect(() => {
     load();
@@ -269,23 +312,24 @@ export const EsimStore: React.FC = () => {
   if (id) {
     return (
       <div className="px-4 pb-10 pt-4 sm:px-6 lg:px-8">
-        <Link to="/dashboard/esim" className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-zinc-600 dark:text-zinc-300">
-          <ChevronLeft className="h-4 w-4" /> All eSIMs
+        <Link to={C.base} className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-zinc-600 dark:text-zinc-300">
+          <ChevronLeft className="h-4 w-4" /> All {C.plural}
         </Link>
         {items === null ? (
           <div className="flex justify-center py-20">
             <Loader2 className="h-6 w-6 animate-spin text-brand" />
           </div>
         ) : !product ? (
-          <div className={`${card} py-12 text-center text-sm text-zinc-500`}>This eSIM is no longer available.</div>
+          <div className={`${card} py-12 text-center text-sm text-zinc-500`}>{C.gone}</div>
         ) : (
           <ProductView
+            kind={kind}
             key={product.id}
             p={product}
             balance={balance}
             onBought={(text) => {
               setMsg({ tone: 'ok', text });
-              navigate('/dashboard/esim', { state: { msg: { tone: 'ok', text } } });
+              navigate(C.base, { state: { msg: { tone: 'ok', text } } });
               window.scrollTo({ top: 0, behavior: 'smooth' });
               load();
             }}
@@ -299,16 +343,16 @@ export const EsimStore: React.FC = () => {
     <div className="space-y-6 px-4 pb-10 pt-4 sm:px-6 lg:px-8">
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-black tracking-tight text-zinc-900 dark:text-white">
-          <Cpu className="h-6 w-6 text-brand" /> eSIM
+          <Icon className="h-6 w-6 text-brand" /> {C.title}
         </h1>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Pick an eSIM, fill in your details and pay from your wallet. Our team delivers it to you.</p>
+        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{C.intro}</p>
       </div>
 
       <Note msg={msg} />
 
       {orders.length > 0 && (
         <div className={card}>
-          <h2 className="mb-1 text-sm font-bold uppercase tracking-wider text-zinc-900 dark:text-white">My eSIM orders</h2>
+          <h2 className="mb-1 text-sm font-bold uppercase tracking-wider text-zinc-900 dark:text-white">{C.ordersTitle}</h2>
           <div className="divide-y divide-zinc-100 dark:divide-white/5">
             {orders.map((o) => {
               const s = STATUS[o.status] || STATUS.pending;
@@ -317,7 +361,7 @@ export const EsimStore: React.FC = () => {
                 <div key={o.id} className="py-3">
                   <button type="button" onClick={() => setOpenOrder(open ? null : o.id)} className="flex w-full items-center gap-3 text-left">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
-                      <Cpu className="h-5 w-5" />
+                      <Icon className="h-5 w-5" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-bold text-zinc-900 dark:text-white">
@@ -344,6 +388,14 @@ export const EsimStore: React.FC = () => {
                           {o.note}
                         </div>
                       )}
+                      {o.status === 'pending' && <p className="text-xs text-amber-600 dark:text-amber-400">Pending: waiting for our team to approve it. You’ll get an email once it’s delivered.</p>}
+                      {o.deliveredTo && (
+                        <p className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400">
+                          <Mail className="h-3.5 w-3.5" /> Sent to {o.deliveredTo}
+                          {o.deliveredAt ? ` on ${niceDate(o.deliveredAt)}` : ''}
+                          {o.deliveryFile ? ` with ${o.deliveryFile}` : ''}
+                        </p>
+                      )}
                       {o.refunded && <p className="text-xs text-zinc-500">{naira(o.charge)} was returned to your wallet.</p>}
                     </div>
                   )}
@@ -355,7 +407,7 @@ export const EsimStore: React.FC = () => {
       )}
 
       <div className={card}>
-        <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-zinc-900 dark:text-white">Choose an eSIM</h2>
+        <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-zinc-900 dark:text-white">{C.listTitle}</h2>
         {items === null ? (
           <div className="flex justify-center py-12">
             <Loader2 className="h-6 w-6 animate-spin text-brand" />
@@ -363,20 +415,20 @@ export const EsimStore: React.FC = () => {
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center py-12 text-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand/10 text-brand">
-              <Cpu className="h-7 w-7" />
+              <Icon className="h-7 w-7" />
             </span>
-            <p className="mt-3 max-w-xs text-sm text-zinc-500">No eSIMs are available right now. Please check back later.</p>
+            <p className="mt-3 max-w-xs text-sm text-zinc-500">{C.empty}</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
             {items.map((p) => (
-              <Link key={p.id} to={`/dashboard/esim/${p.id}`} className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-200 transition hover:border-brand dark:border-white/10">
+              <Link key={p.id} to={`${C.base}/${p.id}`} className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-200 transition hover:border-brand dark:border-white/10">
                 <span className="flex aspect-square items-center justify-center bg-gradient-to-b from-[#0EA5E9] to-[#BAE6FD] p-5">
                   <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl bg-white shadow-lg">
                     {p.imageUrl ? (
                       <img src={photoUrl(p.imageUrl)} alt="" loading="lazy" className="h-full w-full object-contain p-2 transition group-hover:scale-105" />
                     ) : (
-                      <Cpu className="h-10 w-10 text-brand/60" />
+                      <Icon className="h-10 w-10 text-brand/60" />
                     )}
                   </span>
                 </span>
@@ -394,4 +446,6 @@ export const EsimStore: React.FC = () => {
   );
 };
 
+export const EsimStore: React.FC = () => <ProductStore kind="esim" />;
+export const FlightStore: React.FC = () => <ProductStore kind="flights" />;
 export default EsimStore;
