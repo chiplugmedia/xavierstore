@@ -138,25 +138,7 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        {/* Bottom Copyright */}
-        <div className="pt-6 text-center sm:text-left text-xs text-white/85 flex flex-col sm:flex-row justify-between items-center gap-2">
-          <p>
-            &copy; {new Date().getFullYear()} {site}. All
-            rights reserved.
-          </p>
-          <p>
-            Developed by{" "}
-            <a
-              href="https://chiplugs.vercel.app/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline hover:text-white transition-colors"
-            >
-              Chiplug
-            </a>
-          </p>
-        </div>
-
+       
         {/* Animated Semi-Transparent Watermark Wordmark */}
         <div
           aria-hidden="true"
