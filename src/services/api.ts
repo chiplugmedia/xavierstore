@@ -321,6 +321,21 @@ export const guestService = {
   checkout: (data: Record<string, any>) => api.post('/guest/checkout', data, { timeout: 60000 }),
   order: (ref: string, token: string) => api.get(`/guest/orders/${encodeURIComponent(ref)}`, { params: { t: token }, timeout: 60000 }),
 };
+/** Store Accounts: accounts the admin stocks himself (the Buy Account page is the third-party supplier) */
+export const storeAccountsService = {
+  get: () => api.get('/store-accounts'),
+  buy: (productId: number, quantity: number) => api.post('/store-accounts', { productId, quantity }, { timeout: 60000 }),
+};
+export const adminStoreAccountsService = {
+  get: (params?: { search?: string; page?: number }) => api.get('/admin/store-accounts', { params }),
+  stock: (productId: number) => api.get('/admin/store-accounts', { params: { stock: productId } }),
+  save: (data: Record<string, any>) => api.post('/admin/store-accounts', { action: 'save', ...data }),
+  saveMany: (products: Record<string, any>[]) => api.post('/admin/store-accounts', { action: 'saveMany', products }, { timeout: 120000 }),
+  remove: (id: number) => api.post('/admin/store-accounts', { action: 'delete', id }),
+  addStock: (productId: number, text: string, mode: 'line' | 'block') => api.post('/admin/store-accounts', { action: 'addStock', productId, text, mode }, { timeout: 120000 }),
+  deleteStock: (productId: number, ids: number[]) => api.post('/admin/store-accounts', { action: 'deleteStock', productId, ids }),
+  refund: (id: number, note?: string) => api.post('/admin/store-accounts', { action: 'refund', id, note }),
+};
 export const adminGuestOrdersService = {
   get: (params?: { status?: string; search?: string; page?: number }) => api.get('/admin/guest-orders', { params }),
   markRefunded: (id: number, note?: string) => api.post('/admin/guest-orders', { action: 'refunded', id, note }),

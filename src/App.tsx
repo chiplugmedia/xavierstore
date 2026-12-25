@@ -36,6 +36,8 @@ import { Overview } from './pages/dashboard/Overview';
 import { Deposit } from './pages/dashboard/Deposit';
 import { BoostAccount } from './pages/dashboard/BoostAccount';
 import { BuyAccount } from './pages/dashboard/BuyAccount';
+import { StoreAccounts } from './pages/dashboard/StoreAccounts';
+import { AdminStoreAccounts } from './pages/admin/AdminStoreAccounts';
 import { BuyNumber } from './pages/dashboard/BuyNumber';
 import { AdminNumbers } from './pages/admin/AdminNumbers';
 import { PayBills } from './pages/dashboard/PayBills';
@@ -168,6 +170,7 @@ export const App: React.FC = () => {
               <Route path="deposit" element={<Deposit />} />
               <Route path="boost" element={<BoostAccount />} />
               <Route path="buy-account" element={<BuyAccount />} />
+              <Route path="store-accounts" element={<StoreAccounts />} />
               <Route path="buy-number" element={<BuyNumber />} />
               <Route path="pay-bills" element={<PayBills />} />
               {/* eSIM: products listed by the admin (Admin → Gifts, Flights & eSIM → eSIM), delivered by email on approval */}
@@ -221,6 +224,7 @@ export const App: React.FC = () => {
               <Route path="numbers" element={<AdminNumbers />} />
               <Route path="globalgle" element={<AdminGlobalgle />} />
               <Route path="guest-orders" element={<AdminGuestOrders />} />
+              <Route path="store-accounts" element={<AdminStoreAccounts />} />
               <Route path="gifts-flights" element={<Navigate to="/admin/gifts-flights/gifts" replace />} />
               <Route path="gifts-flights/:tab" element={<AdminGiftsFlights />} />
               <Route path="verification" element={<AdminVerification />} />

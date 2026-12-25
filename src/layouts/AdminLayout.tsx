@@ -9,7 +9,7 @@ import { LogoutConfirmModal } from '../components/common/LogoutConfirmModal';
 import { adminService, supportService, adminManualDepositService } from '../services/api';
 import { BrandLogo } from '../components/brand/BrandLogo';
 import { SETTINGS_SECTIONS } from '../pages/admin/Settings';
-import { BarChart3, Bell, BellOff, ChevronDown, Headset, House, IdCard, Landmark, Megaphone, Menu, Package, Power, Receipt, SatelliteDish, SlidersHorizontal, UserPlus, UserX, Users, Wallet, X } from 'lucide-react';
+import { BarChart3, Bell, BellOff, ChevronDown, Headset, House, IdCard, Landmark, Megaphone, Menu, Package, Power, Receipt, SatelliteDish, SlidersHorizontal, Store, UserPlus, UserX, Users, Wallet, X } from 'lucide-react';
 
 export const AdminLayout: React.FC = () => {
   const { logout, user } = useAuth();
@@ -242,6 +242,7 @@ export const AdminLayout: React.FC = () => {
     if (pathname.startsWith('/admin/voice-notes')) return 'Voice Notes';
     if (pathname.startsWith('/admin/service-provider/bills')) return 'Bill Payment Provider';
     if (pathname.startsWith('/admin/guest-orders')) return 'Guest Orders';
+    if (pathname.startsWith('/admin/store-accounts')) return 'Store Accounts';
     if (pathname.startsWith('/admin/orders')) return 'Users Orders';
     if (pathname.startsWith('/admin/bills')) return 'Bills Orders';
     if (pathname.startsWith('/admin/support')) return 'Support Tickets';
@@ -462,7 +463,7 @@ export const AdminLayout: React.FC = () => {
                     to="/admin/buy-accounts"
                     className={sublinkClass(isRouteActive('/admin/buy-accounts'))}
                   >
-                    Buy Accounts
+                    Buy Accounts (3rd party)
                   </Link>
                   <Link
                     to="/admin/numbers"
@@ -568,6 +569,17 @@ export const AdminLayout: React.FC = () => {
                 <Package className="h-3.5 w-3.5" aria-hidden="true" />
               </div>
               <span className="nav-label whitespace-nowrap">Users Orders</span>
+            </Link>
+
+            {/* Store Accounts: accounts the admin stocks himself */}
+            <Link
+              to="/admin/store-accounts"
+              className={navItemClass(isRouteActive('/admin/store-accounts'))}
+            >
+              <div className={navIconBoxClass(isRouteActive('/admin/store-accounts'))}>
+                <Store className="h-3.5 w-3.5" aria-hidden="true" />
+              </div>
+              <span className="nav-label whitespace-nowrap">Store Accounts</span>
             </Link>
 
             {/* Guest Orders (bought without an account) */}

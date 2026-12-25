@@ -38,6 +38,7 @@ import {
   ChevronRight,
   Rocket,
   ShoppingBag,
+  Store,
   Smartphone,
   Cpu,
   Gift,
@@ -163,6 +164,7 @@ export const DashboardLayout: React.FC = () => {
       items: [
         { to: '/dashboard/boost', label: 'Boost Account', icon: Rocket },
         { to: '/dashboard/buy-account', label: 'Buy Account', icon: ShoppingBag },
+        { to: '/dashboard/store-accounts', label: 'Store Accounts', icon: Store },
         { to: '/dashboard/buy-number', label: 'Buy Number', icon: Smartphone },
         { to: '/dashboard/pay-bills', label: 'Pay Bills', icon: Receipt },
         { to: '/dashboard/esim', label: 'eSIM', icon: Cpu },

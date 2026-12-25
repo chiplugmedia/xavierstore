@@ -80,7 +80,7 @@ interface Order {
   note?: string;
   deliveredTo?: string;
   /** numbers bought through 5sim are cancelled through their own API */
-  source?: 'fsnum';
+  source?: 'fsnum' | 'store';
 }
 
 const BRAND_RULES: [BrandId, RegExp][] = [
@@ -189,7 +189,7 @@ const fromApi = (o: any): Order => {
       deliveredTo: o.deliveredTo || '',
     };
   }
-  const kind: Kind = o.product === 'smm' ? 'boost' : o.product === 'log' ? 'account' : 'number';
+  const kind: Kind = o.product === 'smm' ? 'boost' : o.product === 'log' || o.product === 'store' ? 'account' : 'number';
   const brand = brandOf(`${o.title} ${o.service || ''}`);
   return {
     id: o.ref,
@@ -211,7 +211,7 @@ const fromApi = (o: any): Order => {
     phone: o.phone ? `+${String(o.phone).replace(/^\+/, '')}` : undefined,
     smsCode: o.code || undefined,
     expiresAt: o.expiresAt,
-    source: o.product === 'fsnum' ? 'fsnum' : undefined,
+    source: o.product === 'fsnum' ? 'fsnum' : o.product === 'store' ? 'store' : undefined,
   };
 };
 
@@ -640,7 +640,7 @@ const OrderDetail: React.FC<{ o: Order; onClose?: () => void; onUpdated?: (o: Or
       <div className="grid grid-cols-2 gap-2.5">
         {(
           <Link
-            to={o.source === 'fsnum' ? '/dashboard/buy-number' : AGAIN[o.kind]}
+            to={o.source === 'fsnum' ? '/dashboard/buy-number' : o.source === 'store' ? '/dashboard/store-accounts' : AGAIN[o.kind]}
             className="dx-btn-glow flex items-center justify-center gap-2 rounded-2xl py-3 text-sm font-bold active:scale-95"
           >
             <Repeat2 className="h-4 w-4" /> Order again
