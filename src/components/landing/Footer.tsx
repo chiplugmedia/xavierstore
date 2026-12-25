@@ -139,6 +139,14 @@ export const Footer: React.FC = () => {
         </div>
 
        
+        {/* Bottom Copyright */}
+        <div className="pt-6 text-center sm:text-left text-xs text-[#71717A] dark:text-[#A1A1AA] flex flex-col sm:flex-row justify-between items-center gap-2">
+          <p>
+            &copy; {new Date().getFullYear()} {site}. All
+            rights reserved.
+          </p>
+          
+        </div>
         {/* Animated Semi-Transparent Watermark Wordmark */}
         <div
           aria-hidden="true"
